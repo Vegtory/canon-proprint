@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ProPrint — PRO-10S</title>
+<style>
+  :root { --bg:#ececea; --panel:#fff; --ink:#1d1d1f; --mute:#6e6e73; --line:#dcdcdf; --acc:#0a63c9; --err:#b3261e; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1c1c1e; --panel:#2c2c2e; --ink:#f2f2f7; --mute:#a1a1a6; --line:#3a3a3c; --acc:#4c9dff; --err:#ff6b60; --warn:#ffc35a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:12px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; background:var(--panel); }
+  header h1 { font-size:16px; margin:0; }
+  header span { color:var(--mute); font-size:12px; }
+  main { display:grid; grid-template-columns: 1fr 380px; height:calc(100vh - 47px); }
+  #left { display:flex; flex-direction:column; min-width:0; }
+  #tools { display:flex; gap:6px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel); min-height:46px; flex-wrap:wrap; }
+  #tools .sep { width:1px; height:22px; background:var(--line); margin:0 4px; }
+  #tools select { width:auto; }
+  .seg button { border-radius:0; margin-left:-1px; } .seg button:first-child { border-radius:7px 0 0 7px; } .seg button:last-child { border-radius:0 7px 7px 0; }
+  .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #stage { flex:1; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  #drop { border:2px dashed #b9b9bd; border-radius:10px; padding:48px; text-align:center; color:var(--mute); cursor:pointer; }
+  #drop.over { border-color:var(--acc); color:var(--acc); }
+  /* page view */
+  #page { position:absolute; background:#fff; box-shadow:0 2px 16px rgba(0,0,0,.28); display:none; cursor:grab; touch-action:none; }
+  #page.drag { cursor:grabbing; }
+  #page img { position:absolute; user-select:none; -webkit-user-drag:none; pointer-events:none; max-width:none; }
+  #ghost { opacity:.22; }
+  #printable { position:absolute; outline:1px dashed #b0b0b4; pointer-events:none; }
+  #clip { position:absolute; overflow:hidden; pointer-events:none; }
+  .guide { position:absolute; pointer-events:none; display:none; background:#e5484d; }
+  #pvinfo { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:var(--mute); font-size:12px; pointer-events:none; }
+  /* crop view */
+  #cropview { position:absolute; display:none; touch-action:none; }
+  #cropview img { width:100%; height:100%; display:block; user-select:none; -webkit-user-drag:none; }
+  #cbox { position:absolute; box-shadow:0 0 0 9999px rgba(0,0,0,.55); outline:1px solid #fff; cursor:move; }
+  #cboxwrap { position:absolute; inset:0; overflow:hidden; }
+  #cbox .g { position:absolute; background:rgba(255,255,255,.35); pointer-events:none; }
+  #cbox .h { position:absolute; width:14px; height:14px; background:#fff; border:1px solid #333; }
+  #cropinfo { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:var(--mute); font-size:12px; }
+  aside { background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:14px 18px 90px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:18px 0 6px; }
+  label { display:block; margin:6px 0 2px; font-size:12px; color:var(--mute); }
+  select, input[type=text], input[type=number] { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); font:inherit; }
+  .row { display:flex; gap:8px; align-items:flex-end; } .row > div { flex:1; }
+  .check { display:flex; align-items:center; gap:6px; margin-top:8px; color:var(--ink); font-size:13px; }
+  #imginfo { font-size:12px; color:var(--mute); margin-top:4px; word-break:break-all; }
+  #msgs div { font-size:12px; padding:6px 8px; border-radius:6px; margin-top:6px; }
+  .e { color:var(--err); border:1px solid var(--err); } .n { color:var(--warn); border:1px solid var(--warn); } .ok { color:var(--mute); border:1px solid var(--line); }
+  details summary { cursor:pointer; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin-top:18px; }
+  #bar { position:fixed; right:0; bottom:0; width:380px; background:var(--panel); border-top:1px solid var(--line); border-left:1px solid var(--line); padding:12px 18px; display:flex; gap:8px; }
+  button { font:inherit; padding:6px 12px; border-radius:7px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); flex:1; font-weight:600; padding:8px 14px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .small { font-size:12px; padding:5px 9px; }
+  .mono { font-family:ui-monospace, Menlo, monospace; font-size:11px; color:var(--mute); white-space:pre-wrap; word-break:break-all; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<header><h1>ProPrint</h1><span>ICC-accurate printing for the Canon PRO-10S, colour managed by this app (driver correction off)</span></header>
+<main>
+  <section id="left">
+    <div id="tools">
+      <div class="seg"><button id="mLayout" class="small on">Layout</button><button id="mCrop" class="small">Crop</button></div>
+      <span class="sep"></span>
+      <span id="layoutTools">
+        <button class="small" id="center" title="Centre the image on the page">Centre</button>
+        <button class="small" id="zoomOut" title="Smaller">−</button>
+        <button class="small" id="zoomIn" title="Larger">+</button>
+        <span style="color:var(--mute);font-size:12px;margin-left:6px">Drag the image to move it</span>
+      </span>
+      <span id="cropTools" class="hide">
+        <select id="aspect" class="small">
+          <option value="free">Free</option>
+          <option value="orig">Original</option>
+          <option value="paper">Paper (printable area)</option>
+          <option value="1">1:1</option><option value="1.5">3:2</option><option value="1.3333">4:3</option>
+          <option value="1.25">5:4</option><option value="1.4">7:5</option><option value="1.7778">16:9</option>
+          <option value="2">2:1</option><option value="3">3:1</option>
+        </select>
+        <button class="small" id="aspFlip" title="Swap portrait / landscape">Portrait ↔ Landscape</button>
+        <button class="small" id="cropReset">Reset</button>
+        <button class="small primary" id="cropDone" style="flex:none">Apply crop</button>
+      </span>
+    </div>
+    <section id="stage">
+      <div id="drop">Drop an image here or click to open<br><small>JPEG · TIFF (8/16-bit) · PNG · HEIC · PSD · RAW …</small></div>
+      <div id="page">
+        <img id="ghost" alt="">
+        <div id="printable"></div>
+        <div id="clip"><img id="pimg" alt=""></div>
+        <div id="gv" class="guide"></div><div id="gh" class="guide"></div>
+      </div>
+      <div id="cropview"><img id="cimg" alt=""><div id="cboxwrap"><div id="cbox"></div></div></div>
+      <div id="pvinfo"></div>
+      <div id="cropinfo" class="hide"></div>
+      <input type="file" id="file" hidden>
+    </section>
+  </section>
+  <aside>
+    <h2>Image</h2>
+    <div class="row"><div><input type="text" id="path" placeholder="…or paste a file path and press Enter"></div><button class="small" id="openBtn">Open…</button></div>
+    <div id="imginfo">No image</div>
+
+    <h2>Printer &amp; paper</h2>
+    <label>Printer</label><select id="queue"></select>
+    <label>Media type</label><select id="media"></select>
+    <label>Paper size</label><select id="page_size"></select>
+    <div class="row">
+      <div><label>Quality</label><select id="quality"></select></div>
+      <div><label>Paper source</label><select id="source"></select></div>
+    </div>
+
+    <h2>Colour management</h2>
+    <label>Printer ICC profile</label><select id="profile"></select>
+    <label>Rendering intent</label>
+    <select id="intent">
+      <option value="relative">Relative colorimetric</option>
+      <option value="perceptual">Perceptual</option>
+      <option value="saturation">Saturation</option>
+      <option value="absolute">Absolute colorimetric</option>
+    </select>
+    <div class="check"><input type="checkbox" id="bpc" checked><span>Black point compensation</span></div>
+
+    <h2>Size &amp; position</h2>
+    <div class="row">
+      <div><label>Size</label><select id="fit">
+        <option value="fit">Fit inside page</option>
+        <option value="fill">Fill page (crop edges)</option>
+        <option value="width">Exact print width</option>
+        <option value="actual">Image DPI × scale</option></select></div>
+      <div><label>Rotation</label><select id="rotate"><option value="auto">Auto</option><option value="none">None</option><option value="90">90°</option></select></div>
+    </div>
+    <div class="row">
+      <div id="wZoom"><label>Zoom %</label><input type="number" id="zoom_pct" value="100" min="1" step="1"></div>
+      <div id="wWidth" class="hide"><label>Print width (mm)</label><input type="number" id="width_mm" value="200" min="1" step="1"></div>
+      <div id="wScale" class="hide"><label>Scale %</label><input type="number" id="scale_pct" value="100" min="1" step="1"></div>
+      <div><label>Margin (mm)</label><input type="number" id="border_mm" value="0" min="0" step="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Offset X (mm, + right)</label><input type="number" id="offset_x_mm" value="0" step="0.5"></div>
+      <div><label>Offset Y (mm, + down)</label><input type="number" id="offset_y_mm" value="0" step="0.5"></div>
+    </div>
+    <div id="sizeinfo" style="font-size:12px;color:var(--mute);margin-top:6px"></div>
+
+    <details>
+      <summary>Advanced</summary>
+      <div class="row">
+        <div><label>Input resolution</label><select id="dpi"></select></div>
+        <div><label>Copies</label><input type="number" id="copies" value="1" min="1" max="99"></div>
+      </div>
+      <label>Driver ProfileID (paper calibration key)</label><select id="profile_id"></select>
+      <div class="mono" id="opts"></div>
+    </details>
+
+    <h2>Status</h2>
+    <div id="msgs"></div>
+  </aside>
+</main>
+<div id="bar">
+  <button id="save" title="Render the exact printer raster to the Desktop and test it against the Canon driver, without printing">Test</button>
+  <button id="print" class="primary">Print</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let INIT = null, IMG = null, timer = null, seq = 0, GEO = null, LAY = null;
+let CROP = null;            // applied crop [l,t,r,b] fractions, null = whole image
+let mode = "layout";
+
+function opt(sel, items, val) {
+  sel.innerHTML = "";
+  for (const [v, t] of items) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+  if (val !== undefined && val !== null && [...sel.options].some(o => o.value == val)) sel.value = val;
+}
+function msgs(list) {
+  $("msgs").innerHTML = "";
+  for (const [cls, t] of list) { const d = document.createElement("div"); d.className = cls; d.textContent = t; $("msgs").appendChild(d); }
+}
+const P = () => INIT.printers[$("queue").value];
+const saved = JSON.parse(localStorage.getItem("proprint") || "{}");
+
+/* ---------- settings panel ---------- */
+function fillMedia() {
+  const p = P(); if (!p) return;
+  opt($("media"), p.media.map(m => [m.code, m.label]), saved.media ?? INIT.defaults.media);
+  fillMediaDeps();
+}
+function fillMediaDeps() {
+  const p = P(), m = p.media.find(x => x.code == $("media").value);
+  const pages = p.pages.filter(pg => !m.art || /ArtPaper30|_ART_30/.test(pg.name));
+  opt($("page_size"), pages.map(pg => [pg.name, `${pg.label} — ${pg.w_mm}×${pg.h_mm} mm`]), $("page_size").value || saved.page || "A4");
+  opt($("quality"), m.qualities.map(q => [q, INIT.quality_labels[q]]), $("quality").value || saved.quality);
+  opt($("source"), [["auto", "Automatic (" + INIT.source_labels[m.art ? 38 : 7].split(" (")[0] + ")"],
+                    ...Object.entries(INIT.source_labels)], saved.source || "auto");
+}
+function fillStatic() {
+  $("profile").innerHTML = "";
+  const add = (parent, v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; parent.appendChild(o); };
+  add($("profile"), "auto", "Canon profile for this paper (automatic)");
+  const g1 = document.createElement("optgroup"); g1.label = "Installed profiles";
+  const g2 = document.createElement("optgroup"); g2.label = "Canon driver profiles";
+  for (const x of INIT.profiles) add(x.canon ? g2 : g1, x.path, x.name);
+  $("profile").append(g1, g2);
+  add($("profile"), "none", "No colour management (print profiling target)");
+  if (saved.profile && [...$("profile").options].some(o => o.value == saved.profile)) $("profile").value = saved.profile;
+  const p = P();
+  opt($("dpi"), (p ? p.resolutions : [600]).filter(r => r >= 600).map(r => [r, r + " ppi"]), saved.dpi || 600);
+  opt($("profile_id"), [["auto", "Automatic (matches media and quality)"], ...(p ? p.profile_ids.map(x => [x.id, x.id + " — " + x.file]) : [])], "auto");
+  for (const k of ["intent", "fit", "rotate", "border_mm", "scale_pct", "zoom_pct", "width_mm"]) if (saved[k] !== undefined) $(k).value = saved[k];
+  if (saved.bpc !== undefined) $("bpc").checked = saved.bpc;
+  sizeFields();
+}
+function sizeFields() {
+  const f = $("fit").value;
+  $("wZoom").classList.toggle("hide", !(f === "fit" || f === "fill"));
+  $("wWidth").classList.toggle("hide", f !== "width");
+  $("wScale").classList.toggle("hide", f !== "actual");
+}
+function settings() {
+  const n = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
+  const s = { page: $("page_size").value, media: +$("media").value, quality: +$("quality").value, source: $("source").value,
+    profile: $("profile").value, intent: $("intent").value, bpc: $("bpc").checked, fit: $("fit").value, rotate: $("rotate").value,
+    border_mm: n("border_mm", 0), scale_pct: n("scale_pct", 100), zoom_pct: n("zoom_pct", 100), width_mm: n("width_mm", 200),
+    offset_x_mm: n("offset_x_mm", 0), offset_y_mm: n("offset_y_mm", 0), crop: CROP,
+    copies: n("copies", 1), dpi: n("dpi", 600), profile_id: $("profile_id").value };
+  const keep = {...s}; for (const k of ["copies", "profile_id", "crop", "offset_x_mm", "offset_y_mm"]) delete keep[k];
+  keep.queue = $("queue").value;
+  localStorage.setItem("proprint", JSON.stringify(keep));
+  return s;
+}
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+function refresh() { clearTimeout(timer); timer = setTimeout(doPreview, 200); }
+
+/* ---------- page view ---------- */
+function pageScale() {
+  const st = $("stage"), pad = 40;
+  return Math.min((st.clientWidth - pad * 2) / GEO.page[0], (st.clientHeight - pad * 2 - 20) / GEO.page[1]);
+}
+function box(el, r, k, ox = 0, oy = 0) {
+  el.style.left = (r[0] - ox) * k + "px"; el.style.top = (r[1] - oy) * k + "px";
+  el.style.width = r[2] * k + "px"; el.style.height = r[3] * k + "px";
+}
+function drawPage(dx = 0, dy = 0) {
+  if (!GEO) return;
+  const k = pageScale(), pg = $("page"), st = $("stage");
+  pg.style.width = GEO.page[0] * k + "px"; pg.style.height = GEO.page[1] * k + "px";
+  pg.style.left = (st.clientWidth - GEO.page[0] * k) / 2 + "px"; pg.style.top = (st.clientHeight - 20 - GEO.page[1] * k) / 2 + "px";
+  box($("printable"), GEO.printable, k);
+  box($("clip"), GEO.avail, k);
+  const im = [GEO.image[0] + dx, GEO.image[1] + dy, GEO.image[2], GEO.image[3]];
+  box($("ghost"), im, k);
+  box($("pimg"), im, k, GEO.avail[0], GEO.avail[1]);
+}
+async function doPreview() {
+  if (!$("queue").value) return;
+  const my = ++seq;
+  const r = await post("/api/preview", { queue: $("queue").value, image: IMG && IMG.id, settings: settings() });
+  if (my !== seq) return;
+  const list = [];
+  for (const e of r.errors || []) list.push(["e", e]);
+  for (const n of r.notes || []) list.push(["n", n]);
+  if (r.canon_profile && $("profile").value === "auto") list.push(["ok", "Colour: " + r.canon_profile]);
+  if (r.layout) {
+    const L = LAY = r.layout;
+    // server may clamp offsets (fill mode): reflect that
+    $("offset_x_mm").value = +L.offset_x_mm.toFixed(1); $("offset_y_mm").value = +L.offset_y_mm.toFixed(1);
+    $("sizeinfo").textContent = `Print size ${L.print_w_mm.toFixed(1)} × ${L.print_h_mm.toFixed(1)} mm · ${Math.round(L.effective_ppi)} ppi from source` +
+      (L.cropped ? " · edges outside the paper are cut off" : "") + (CROP ? " · cropped" : "");
+    $("pvinfo").textContent = `${L.print_w_mm.toFixed(0)} × ${L.print_h_mm.toFixed(0)} mm · soft proof` + (L.rot ? " · rotated" : "");
+    if (L.effective_ppi < 180) list.push(["n", `Low source resolution: ${Math.round(L.effective_ppi)} ppi at this size.`]);
+    if (!L.visible) list.push(["e", "The image is completely off the paper."]);
+  }
+  if (r.jpg) {
+    GEO = r.geo;
+    const src = "data:image/jpeg;base64," + r.jpg;
+    $("pimg").src = src; $("ghost").src = src;
+    $("drop").style.display = "none";
+    if (mode === "layout") $("page").style.display = "block";
+    drawPage();
+  }
+  $("opts").textContent = r.opts ? Object.entries(r.opts).map(([k, v]) => `-o ${k}=${v}`).join("\n") : "";
+  msgs(list.length ? list : [["ok", "Ready"]]);
+  $("print").disabled = !IMG || (r.errors && r.errors.length) || (r.layout && !r.layout.visible);
+  $("save").disabled = $("print").disabled;
+}
+
+// drag to move
+(() => {
+  let start = null;
+  const pg = $("page");
+  const guides = (sv, sh) => {
+    const k = pageScale(), a = GEO.avail, gv = $("gv"), gh = $("gh");
+    // centre lines of the printable area; every dimension set explicitly (1 px wide / high)
+    Object.assign(gv.style, { display: sv ? "block" : "none", left: (a[0] + a[2] / 2) * k + "px", top: a[1] * k + "px",
+                              width: "1px", height: a[3] * k + "px" });
+    Object.assign(gh.style, { display: sh ? "block" : "none", left: a[0] * k + "px", top: (a[1] + a[3] / 2) * k + "px",
+                              width: a[2] * k + "px", height: "1px" });
+  };
+  pg.addEventListener("pointerdown", e => {
+    if (!GEO) return;
+    pg.setPointerCapture(e.pointerId); pg.classList.add("drag");
+    start = { x: e.clientX, y: e.clientY, ox: +$("offset_x_mm").value || 0, oy: +$("offset_y_mm").value || 0 };
+  });
+  const delta = e => {
+    const k = pageScale(), toMM = 25.4 / 72;
+    let dx = (e.clientX - start.x) / k, dy = (e.clientY - start.y) / k;         // in points
+    let nx = start.ox + dx * toMM, ny = start.oy + dy * toMM;
+    const snap = 3;                                                             // snap to centre (mm)
+    let sv = false, sh = false;
+    if (!e.altKey) { if (Math.abs(nx) < snap) { nx = 0; sv = true; } if (Math.abs(ny) < snap) { ny = 0; sh = true; } }
+    return { nx, ny, dx: (nx - start.ox) / toMM, dy: (ny - start.oy) / toMM, sv, sh };
+  };
+  pg.addEventListener("pointermove", e => {
+    if (!start) return;
+    const d = delta(e);
+    drawPage(d.dx, d.dy);
+    guides(d.sv, d.sh);
+  });
+  const end = e => {
+    if (!start) return;
+    const d = delta(e); start = null; pg.classList.remove("drag"); guides(false, false);
+    $("offset_x_mm").value = +d.nx.toFixed(1); $("offset_y_mm").value = +d.ny.toFixed(1);
+    refresh();
+  };
+  pg.addEventListener("pointerup", end); pg.addEventListener("pointercancel", end);
+  // wheel / pinch to zoom
+  pg.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.04 : 1 / 1.04); }, { passive: false });
+})();
+function zoomBy(f) {
+  const fit = $("fit").value;
+  if (fit === "width") $("width_mm").value = Math.max(1, Math.round(+$("width_mm").value * f));
+  else if (fit === "actual") $("scale_pct").value = Math.max(1, Math.round(+$("scale_pct").value * f));
+  else $("zoom_pct").value = Math.max(1, Math.round((+$("zoom_pct").value || 100) * f));
+  refresh();
+}
+$("zoomIn").onclick = () => zoomBy(1.1);
+$("zoomOut").onclick = () => zoomBy(1 / 1.1);
+$("center").onclick = () => { $("offset_x_mm").value = 0; $("offset_y_mm").value = 0; refresh(); };
+window.addEventListener("resize", () => { drawPage(); if (mode === "crop") layoutCrop(); });
+
+/* ---------- crop editor ---------- */
+let C = null;      // working crop in fractions {l,t,r,b}
+let ratio = null;  // width/height in image pixels, null = free
+function setMode(m) {
+  if (m === "crop" && !IMG) return;
+  mode = m;
+  $("mLayout").classList.toggle("on", m === "layout"); $("mCrop").classList.toggle("on", m === "crop");
+  $("layoutTools").classList.toggle("hide", m !== "layout"); $("cropTools").classList.toggle("hide", m !== "crop");
+  $("page").style.display = m === "layout" && GEO ? "block" : "none";
+  $("pvinfo").classList.toggle("hide", m !== "layout");
+  $("cropview").style.display = m === "crop" ? "block" : "none";
+  $("cropinfo").classList.toggle("hide", m !== "crop");
+  if (m === "crop") {
+    const [l, t, r, b] = CROP || [0, 0, 1, 1];
+    C = { l, t, r, b };
+    if (!$("cimg").src.endsWith(IMG.id)) $("cimg").src = "/api/thumb/" + IMG.id;
+    layoutCrop();
+  }
+}
+$("mLayout").onclick = () => setMode("layout");
+$("mCrop").onclick = () => setMode("crop");
+function layoutCrop() {
+  const st = $("stage"), cv = $("cropview"), pad = 40;
+  const k = Math.min((st.clientWidth - pad * 2) / IMG.width, (st.clientHeight - pad * 2 - 20) / IMG.height);
+  cv.style.width = IMG.width * k + "px"; cv.style.height = IMG.height * k + "px";
+  cv.style.left = (st.clientWidth - IMG.width * k) / 2 + "px"; cv.style.top = (st.clientHeight - 20 - IMG.height * k) / 2 + "px";
+  drawCrop();
+}
+function drawCrop() {
+  const b = $("cbox");
+  b.style.left = C.l * 100 + "%"; b.style.top = C.t * 100 + "%";
+  b.style.width = (C.r - C.l) * 100 + "%"; b.style.height = (C.b - C.t) * 100 + "%";
+  const w = Math.round((C.r - C.l) * IMG.width), h = Math.round((C.b - C.t) * IMG.height);
+  const L = LAY, mm = L && L.effective_ppi ? "" : "";
+  $("cropinfo").textContent = `Crop ${w} × ${h} px` + (ratio ? ` · ratio ${(w / h).toFixed(3)}` : "") + " · drag inside to move, handles to resize";
+}
+(() => {  // build handles + thirds grid
+  const b = $("cbox");
+  for (const [x, y] of [[33.333, null], [66.666, null], [null, 33.333], [null, 66.666]]) {
+    const g = document.createElement("div"); g.className = "g";
+    if (x !== null) Object.assign(g.style, { left: x + "%", top: 0, width: "1px", height: "100%" });
+    else Object.assign(g.style, { top: y + "%", left: 0, height: "1px", width: "100%" });
+    b.appendChild(g);
+  }
+  const pos = { nw: [0, 0], n: [50, 0], ne: [100, 0], e: [100, 50], se: [100, 100], s: [50, 100], sw: [0, 100], w: [0, 50] };
+  const cur = { nw: "nwse", se: "nwse", ne: "nesw", sw: "nesw", n: "ns", s: "ns", e: "ew", w: "ew" };
+  for (const [k, [x, y]] of Object.entries(pos)) {
+    const h = document.createElement("div"); h.className = "h"; h.dataset.h = k;
+    // keep handles inside the box so they are never clipped at the image edge
+    Object.assign(h.style, { left: x + "%", top: y + "%", marginLeft: -x / 100 * 14 + "px", marginTop: -y / 100 * 14 + "px",
+                             cursor: cur[k] + "-resize" }); b.appendChild(h);
+  }
+})();
+const MINF = 0.01;
+function clampMove(c) {
+  const w = c.r - c.l, h = c.b - c.t;
+  c.l = Math.min(Math.max(c.l, 0), 1 - w); c.t = Math.min(Math.max(c.t, 0), 1 - h);
+  c.r = c.l + w; c.b = c.t + h; return c;
+}
+// ratio in fraction space: (w_frac * W) / (h_frac * H) = ratio  =>  w_frac = h_frac * ratio * H / W
+const fr = () => ratio * IMG.height / IMG.width;
+function resize(h, px, py, s) {
+  let { l, t, r, b } = s;
+  const R = ratio ? fr() : null;
+  const cx = (l + r) / 2, cy = (t + b) / 2;
+  if (h.length === 2) {                      // corner: anchor the opposite corner
+    const ax = h.includes("w") ? r : l, ay = h.includes("n") ? b : t;
+    const sx = h.includes("w") ? -1 : 1, sy = h.includes("n") ? -1 : 1;
+    let w = Math.max(MINF, Math.min(sx * (px - ax), sx > 0 ? 1 - ax : ax));
+    let hh = Math.max(MINF, Math.min(sy * (py - ay), sy > 0 ? 1 - ay : ay));
+    if (R) {
+      if (w / hh > R) w = hh * R; else hh = w / R;
+      const mw = sx > 0 ? 1 - ax : ax, mh = sy > 0 ? 1 - ay : ay;
+      if (w > mw) { w = mw; hh = w / R; } if (hh > mh) { hh = mh; w = hh * R; }
+    }
+    l = sx > 0 ? ax : ax - w; r = l + w; t = sy > 0 ? ay : ay - hh; b = t + hh;
+  } else if (h === "e" || h === "w") {
+    if (h === "e") r = Math.min(1, Math.max(l + MINF, px)); else l = Math.max(0, Math.min(r - MINF, px));
+    if (R) { let hh = (r - l) / R; hh = Math.min(hh, 2 * Math.min(cy, 1 - cy)); const w = hh * R;
+      if (h === "e") r = l + w; else l = r - w; t = cy - hh / 2; b = cy + hh / 2; }
+  } else {
+    if (h === "s") b = Math.min(1, Math.max(t + MINF, py)); else t = Math.max(0, Math.min(b - MINF, py));
+    if (R) { let w = (b - t) * R; w = Math.min(w, 2 * Math.min(cx, 1 - cx)); const hh = w / R;
+      if (h === "s") b = t + hh; else t = b - hh; l = cx - w / 2; r = cx + w / 2; }
+  }
+  return { l, t, r, b };
+}
+(() => {
+  let drag = null;
+  const cv = $("cropview");
+  cv.addEventListener("pointerdown", e => {
+    const rect = cv.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width, py = (e.clientY - rect.top) / rect.height;
+    const h = e.target.dataset && e.target.dataset.h;
+    if (h) drag = { h, s: { ...C } };
+    else if (e.target.id === "cbox") drag = { h: "move", s: { ...C }, px, py };
+    else { drag = { h: "se", s: { l: px, t: py, r: px, b: py } }; }  // draw a new box
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const rect = cv.getBoundingClientRect();
+    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    if (drag.h === "move") C = clampMove({ l: drag.s.l + px - drag.px, t: drag.s.t + py - drag.py, r: drag.s.r + px - drag.px, b: drag.s.b + py - drag.py });
+    else C = resize(drag.h, px, py, drag.s);
+    drawCrop();
+  });
+  const end = () => { if (drag && (C.r - C.l < MINF || C.b - C.t < MINF)) C = { ...drag.s, r: Math.max(drag.s.r, drag.s.l + 0.1), b: Math.max(drag.s.b, drag.s.t + 0.1) }; drag = null; drawCrop(); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+})();
+function applyAspect(flip = false) {
+  const v = $("aspect").value;
+  const cw = (C.r - C.l) * IMG.width, ch = (C.b - C.t) * IMG.height;
+  if (v === "free") { ratio = null; drawCrop(); return; }
+  let R;
+  if (v === "orig") R = IMG.width / IMG.height;
+  else if (v === "paper" && GEO) { R = GEO.avail[2] / GEO.avail[3]; if ((R > 1) !== (cw > ch)) R = 1 / R; }
+  else R = parseFloat(v) || 1;
+  if (v !== "orig" && v !== "paper" && cw < ch) R = 1 / R;  // follow current orientation
+  if (flip) R = ratio ? 1 / ratio : (cw > ch ? ch / cw : cw / ch);
+  ratio = R;
+  // largest box with this ratio, centred on the current crop centre
+  const Rf = fr(), cx = (C.l + C.r) / 2, cy = (C.t + C.b) / 2;
+  let w = Math.min(1, Rf), h = w / Rf;
+  if (h > 1) { h = 1; w = Rf; }
+  C = clampMove({ l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 });
+  drawCrop();
+}
+$("aspect").onchange = () => applyAspect();
+$("aspFlip").onclick = () => applyAspect(true);
+$("cropReset").onclick = () => { C = { l: 0, t: 0, r: 1, b: 1 }; ratio = null; $("aspect").value = "free"; drawCrop(); };
+$("cropDone").onclick = () => {
+  const full = C.l <= 0.0005 && C.t <= 0.0005 && C.r >= 0.9995 && C.b >= 0.9995;
+  CROP = full ? null : [C.l, C.t, C.r, C.b];
+  $("offset_x_mm").value = 0; $("offset_y_mm").value = 0;
+  setMode("layout"); refresh();
+};
+
+/* ---------- open / print ---------- */
+async function openFile(file) {
+  msgs([["ok", "Opening " + file.name + " …"]]);
+  const fd = new FormData(); fd.append("file", file);
+  setImage(await (await fetch("/api/open", { method: "POST", body: fd })).json());
+}
+async function openPath(path) { msgs([["ok", "Opening …"]]); setImage(await post("/api/open", { path })); }
+function setImage(r) {
+  if (r.error) { msgs([["e", r.error]]); return; }
+  IMG = r; CROP = null; ratio = null; $("aspect").value = "free";
+  $("offset_x_mm").value = 0; $("offset_y_mm").value = 0; $("cimg").removeAttribute("src");
+  $("imginfo").textContent = `${r.name} — ${r.width}×${r.height} px` + (r.dpi ? `, ${Math.round(r.dpi)} dpi` : "") + ` — ${r.profile}`;
+  setMode("layout"); refresh();
+}
+async function run(dry) {
+  $("print").disabled = $("save").disabled = true;
+  msgs([["ok", dry ? "Rendering test raster…" : "Rendering and sending to printer… (large prints take a little while)"]]);
+  const r = await post("/api/print", { queue: $("queue").value, image: IMG.id, settings: settings(), dry_run: dry });
+  if (r.error) msgs([["e", r.error]]);
+  else msgs([["ok", (dry ? `Saved ${r.raster} (${r.size_mb} MB). ` : `Sent: ${r.lp}. `) + r.driver_check + ` · rendered in ${r.render_seconds}s`]]);
+  $("print").disabled = $("save").disabled = false;
+}
+
+$("drop").onclick = () => $("file").click();
+$("openBtn").onclick = () => $("file").click();
+$("file").onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
+$("path").onkeydown = e => { if (e.key === "Enter" && e.target.value) openPath(e.target.value); };
+document.addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+document.addEventListener("dragleave", () => $("drop").classList.remove("over"));
+document.addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); });
+$("queue").onchange = () => { fillMedia(); fillStatic(); refresh(); };
+$("media").onchange = () => { saved.source = "auto"; $("source").value = "auto"; fillMediaDeps(); refresh(); };
+$("fit").addEventListener("change", () => { sizeFields(); $("offset_x_mm").value = 0; $("offset_y_mm").value = 0; });
+for (const id of ["page_size", "quality", "source", "profile", "intent", "bpc", "fit", "rotate", "border_mm", "scale_pct",
+                  "zoom_pct", "width_mm", "offset_x_mm", "offset_y_mm", "dpi", "profile_id", "copies"])
+  $(id).addEventListener("change", refresh);
+$("print").onclick = () => run(false);
+$("save").onclick = () => run(true);
+
+(async () => {
+  INIT = await (await fetch("/api/init")).json();
+  if (!INIT.queues.length) { msgs([["e", "No Canon PRO-10S print queue found. Add the printer in System Settings → Printers & Scanners with the Canon IJ driver."]]); return; }
+  opt($("queue"), INIT.queues.map(q => [q.name, `${q.model} (${q.name})`]), saved.queue);
+  fillMedia(); fillStatic(); refresh();
+  const qp = new URLSearchParams(location.search).get("path");
+  if (qp) { await openPath(qp); if (location.hash === "#crop") setTimeout(() => setMode("crop"), 300); }
+})();
+</script>
+</body>
+</html>
