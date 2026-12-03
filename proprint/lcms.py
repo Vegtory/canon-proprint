@@ -42,6 +42,7 @@ _L.cmsGetDeviceClass.argtypes = [_vp]
 _L.cmsGetDeviceClass.restype = _u32
 _L.cmsGetProfileInfoASCII.argtypes = [_vp, _u32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, _u32]
 _L.cmsGetProfileInfoASCII.restype = _u32
+_L.cmsSetAlarmCodes.argtypes = [ctypes.POINTER(ctypes.c_uint16 * 16)]
 
 # Pixel formats (lcms2.h)
 TYPE_RGB_8 = (4 << 16) | (3 << 3) | 1
@@ -58,6 +59,7 @@ INTENTS = {"perceptual": 0, "relative": 1, "saturation": 2, "absolute": 3}
 FLAG_BPC = 0x2000
 FLAG_HIGHRES = 0x0400
 FLAG_SOFTPROOF = 0x4000
+FLAG_GAMUTCHECK = 0x1000
 
 
 class Profile:
@@ -112,10 +114,13 @@ def _fmt_for(profile, channels):
     raise ValueError("Image has %d channels but its ICC profile colour space does not match" % channels)
 
 
-def transform(src16, src_profile, dst_profile, intent="relative", bpc=True, proof=None, out8=False):
+def transform(src16, src_profile, dst_profile, intent="relative", bpc=True, proof=None, out8=False,
+              paper_white=False, gamut_alarm=None):
     """Convert a uint16 HxWxC array. Returns uint16 HxWx3 (or uint8 if out8).
 
     If `proof` is given, performs a soft-proof (src -> proof device -> dst).
+    paper_white: show the proof absolute colorimetric (paper colour and real black density).
+    gamut_alarm: (r, g, b) 16-bit colour painted on pixels the proof device cannot reproduce.
     """
     h, w = src16.shape[:2]
     ch = 1 if src16.ndim == 2 else src16.shape[2]
@@ -124,8 +129,13 @@ def transform(src16, src_profile, dst_profile, intent="relative", bpc=True, proo
     outfmt = TYPE_RGB_8 if out8 else TYPE_RGB_16
     infmt = _fmt_for(src_profile, ch)
     if proof is not None:
+        if gamut_alarm:
+            codes = (ctypes.c_uint16 * 16)(*gamut_alarm)
+            _L.cmsSetAlarmCodes(ctypes.byref(codes))
+            flags |= FLAG_GAMUTCHECK
         t = _L.cmsCreateProofingTransform(src_profile.h, infmt, dst_profile.h, outfmt, proof.h,
-                                          INTENTS[intent], 1, flags | FLAG_SOFTPROOF)
+                                          INTENTS[intent], INTENTS["absolute" if paper_white else "relative"],
+                                          flags | FLAG_SOFTPROOF)
     else:
         t = _L.cmsCreateTransform(src_profile.h, infmt, dst_profile.h, outfmt, INTENTS[intent], flags)
     if not t:

@@ -129,16 +129,26 @@ def user_crop_box(img, crop):
     return x0, y0, min(x1, W), min(y1, H)
 
 
+def margins_px(border, dpi):
+    """border: one number (mm, all sides) or [top, right, bottom, left] in mm."""
+    if isinstance(border, (list, tuple)):
+        vals = [float(v or 0) for v in (list(border) + [0, 0, 0, 0])[:4]]
+    else:
+        vals = [float(border or 0)] * 4
+    return [int(round(max(0.0, v) / MM * dpi)) for v in vals]
+
+
 def layout(src_w, src_h, src_dpi, area_w, area_h, dpi, st):
     """Work out placement in printer pixels within the printable area.
 
-    st keys: fit (fit|fill|actual|width), rotate (auto|none|90), border_mm, scale_pct (actual),
-    zoom_pct (fit/fill), width_mm (width), offset_x_mm, offset_y_mm.
+    st keys: fit (fit|fill|actual|width), rotate (auto|none|90), border_mm (number or [t, r, b, l]),
+    scale_pct (actual), zoom_pct (fit/fill), width_mm (width), align_x / align_y (0 = left/top,
+    0.5 = centre, 1 = right/bottom), offset_x_mm, offset_y_mm (relative to the aligned position).
     Returns rot, crop (in rotated, user-cropped source px), dst (visible rect), full (whole image rect).
     """
     mode = st.get("fit", "fit")
-    bpx = int(round(float(st.get("border_mm") or 0) / MM * dpi))
-    aw, ah = max(1, area_w - 2 * bpx), max(1, area_h - 2 * bpx)
+    mt, mr, mb, ml = margins_px(st.get("border_mm"), dpi)
+    aw, ah = max(1, area_w - ml - mr), max(1, area_h - mt - mb)
     rotate = st.get("rotate", "auto")
     rot = rotate == "90" or (rotate == "auto" and src_w != src_h and (src_w > src_h) != (aw > ah))
     iw, ih = (src_h, src_w) if rot else (src_w, src_h)
@@ -150,22 +160,25 @@ def layout(src_w, src_h, src_dpi, area_w, area_h, dpi, st):
         base = max(aw / iw, ah / ih) if mode == "fill" else min(aw / iw, ah / ih)
         s = base * float(st.get("zoom_pct") or 100) / 100.0
     tw, th = iw * s, ih * s
+    axf = min(max(float(st.get("align_x", 0.5) if st.get("align_x") is not None else 0.5), 0.0), 1.0)
+    ayf = min(max(float(st.get("align_y", 0.5) if st.get("align_y") is not None else 0.5), 0.0), 1.0)
     ox = float(st.get("offset_x_mm") or 0) / MM * dpi
     oy = float(st.get("offset_y_mm") or 0) / MM * dpi
-    if mode == "fill":  # keep the paper covered: only pan within the overflow
-        mx, my = max(0.0, (tw - aw) / 2), max(0.0, (th - ah) / 2)
-        ox, oy = min(max(ox, -mx), mx), min(max(oy, -my), my)
-    x0 = bpx + (aw - tw) / 2 + ox
-    y0 = bpx + (ah - th) / 2 + oy
-    vx0, vy0 = max(x0, bpx), max(y0, bpx)
-    vx1, vy1 = min(x0 + tw, bpx + aw), min(y0 + th, bpx + ah)
+    x0 = ml + (aw - tw) * axf + ox
+    y0 = mt + (ah - th) * ayf + oy
+    if mode == "fill":  # keep the area covered: only pan within the overflow
+        x0 = min(max(x0, ml + aw - tw), ml)
+        y0 = min(max(y0, mt + ah - th), mt)
+        ox, oy = x0 - (ml + (aw - tw) * axf), y0 - (mt + (ah - th) * ayf)
+    vx0, vy0 = max(x0, ml), max(y0, mt)
+    vx1, vy1 = min(x0 + tw, ml + aw), min(y0 + th, mt + ah)
     visible = vx1 - vx0 >= 1 and vy1 - vy0 >= 1
     if not visible:
-        vx0, vy0, vx1, vy1 = bpx, bpx, bpx + 1, bpx + 1
+        vx0, vy0, vx1, vy1 = ml, mt, ml + 1, mt + 1
     crop = ((vx0 - x0) / s, (vy0 - y0) / s, (vx1 - x0) / s, (vy1 - y0) / s)
     dst = (int(round(vx0)), int(round(vy0)), max(1, int(round(vx1 - vx0))), max(1, int(round(vy1 - vy0))))
     return {"rot": rot, "crop": crop, "dst": dst, "scale": s, "visible": visible,
-            "full": (x0, y0, tw, th), "avail": (bpx, bpx, aw, ah),
+            "full": (x0, y0, tw, th), "avail": (ml, mt, aw, ah), "vis": (vx0, vy0, vx1 - vx0, vy1 - vy0),
             "offset_x_mm": ox / dpi * MM, "offset_y_mm": oy / dpi * MM,
             "print_w_mm": tw / dpi * MM, "print_h_mm": th / dpi * MM,
             "effective_ppi": dpi / s if s else 0,
@@ -245,11 +258,18 @@ def write_raster(path, hdr, page, copies=1):
                 f.write(data[y:y + 256].tobytes())
 
 
+GAMUT_ALARM = (65535, 0, 65535)  # magenta: stands out in almost any photo
+
+
 def _to_srgb8(a, img, st=None):
     srgb = lcms.Profile.srgb()
-    if st and st.get("profile_path"):
+    if st and st.get("profile_path") and st.get("proof", True):
         prt = lcms.Profile.from_file(st["profile_path"])
-        return lcms.transform(a, img.profile, srgb, st["intent"], st["bpc"], proof=prt, out8=True)
+        return lcms.transform(a, img.profile, srgb, st["intent"], st["bpc"], proof=prt, out8=True,
+                              paper_white=bool(st.get("paper_white")),
+                              gamut_alarm=GAMUT_ALARM if st.get("gamut") else None)
+    if st and st.get("profile_path"):  # proof off: the original image as the screen shows it
+        return lcms.transform(a, img.profile, srgb, "relative", True, out8=True)
     if st is not None:  # no colour management: show numbers as they are
         b = (a >> 8).astype(np.uint8)
         return b if b.shape[2] == 3 else np.repeat(b[:, :, :1], 3, axis=2)
@@ -273,6 +293,21 @@ def thumbnail(img, max_px=1400):
     return buf.getvalue()
 
 
+def page_geo(st, page_info, hdr):
+    """Paper, printable area and margin box in points, without an image (for the empty page)."""
+    info = cups.header_info(hdr)
+    dpi = info["dpi"][0]
+    l, b, r, t = info["imageable_pt"]
+    page_w, page_h = page_info["w_pt"], page_info["h_pt"]
+    hdr_w, hdr_h = info["page_pt"]
+    px2pt = 72.0 / dpi
+    ox, oy = l - (hdr_w - page_w) / 2, (hdr_h - t) - (hdr_h - page_h) / 2
+    mt, mr, mb, ml = margins_px(st.get("border_mm"), dpi)
+    W, H = info["width"], info["height"]
+    return {"page": [page_w, page_h], "printable": [ox, oy, W * px2pt, H * px2pt],
+            "avail": [ox + ml * px2pt, oy + mt * px2pt, max(1, W - ml - mr) * px2pt, max(1, H - mt - mb) * px2pt]}
+
+
 def preview(img, st, page_info, hdr, max_px=1600):
     """Soft-proofed image (whole, user-cropped, rotated) plus page geometry in points."""
     info = cups.header_info(hdr)
@@ -289,13 +324,17 @@ def preview(img, st, page_info, hdr, max_px=1600):
     Image.fromarray(rgb8).save(buf, "JPEG", quality=90)
     l, b, r, t = info["imageable_pt"]
     page_w, page_h = page_info["w_pt"], page_info["h_pt"]
+    hdr_w, hdr_h = info["page_pt"]  # borderless: the driver's page is the paper plus a bleed
     px2pt = 72.0 / dpi
-    ox, oy = l, page_h - t  # printable area origin (top-left) in pt
+    ox = l - (hdr_w - page_w) / 2      # printable area origin (top-left), in pt from the paper's corner
+    oy = (hdr_h - t) - (hdr_h - page_h) / 2
     ax, ay, aw, ah = lay["avail"]
     geo = {
         "page": [page_w, page_h],
         "printable": [ox, oy, info["width"] * px2pt, info["height"] * px2pt],
         "avail": [ox + ax * px2pt, oy + ay * px2pt, aw * px2pt, ah * px2pt],
         "image": [ox + fx * px2pt, oy + fy * px2pt, fw * px2pt, fh * px2pt],
+        "visible": [ox + lay["vis"][0] * px2pt, oy + lay["vis"][1] * px2pt, lay["vis"][2] * px2pt,
+                    lay["vis"][3] * px2pt],
     }
     return buf.getvalue(), lay, geo

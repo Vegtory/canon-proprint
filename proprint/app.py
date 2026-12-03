@@ -1,7 +1,9 @@
 """Local web UI. Run:  ./proprint.sh   (opens http://127.0.0.1:8765)"""
 import base64
 import os
+import re
 import threading
+import time
 import uuid
 import webbrowser
 
@@ -14,6 +16,30 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 ** 3
 IMAGES = {}
 PPD = {}
 LOCK = threading.Lock()  # one heavy render at a time
+
+
+_QUEUES = {"t": 0, "list": []}
+
+
+def queues():
+    """lpstat is slow-ish; the queue list hardly ever changes while the app runs."""
+    if time.time() - _QUEUES["t"] > 30:
+        _QUEUES["list"], _QUEUES["t"] = cups.list_queues(), time.time()
+    return _QUEUES["list"]
+
+
+def page_variant(name):
+    if canon.is_art_size(name):
+        return "art"
+    return "borderless" if name.endswith(".FullBleed") else "standard"
+
+
+def page_entry(pg):
+    """A PPD page plus which paper it is (by dimensions) and its margin variant."""
+    v = page_variant(pg["name"])
+    label = re.sub(r"\s*(borderless|Art Paper Margin 30)\s*$", "", pg["label"], flags=re.I).strip()
+    return {**{k: x for k, x in pg.items() if k != "area"}, "variant": v, "paper_label": label,
+            "paper": "%dx%d" % (round(pg["w_pt"]), round(pg["h_pt"]))}
 
 
 def ppd_for(queue):
@@ -29,13 +55,14 @@ def index():
 
 @app.get("/api/init")
 def init():
-    queues = cups.list_queues()
-    data = {"queues": queues, "printers": {}, "profiles": job.printer_profiles(), "defaults": job.DEFAULTS,
+    _QUEUES["t"] = 0
+    qs = queues()
+    data = {"queues": qs, "printers": {}, "profiles": job.printer_profiles(), "defaults": job.DEFAULTS,
             "quality_labels": canon.QUALITY_LABELS, "source_labels": canon.SOURCE_LABELS}
-    for q in queues:
+    for q in qs:
         p = ppd_for(q["name"])
         data["printers"][q["name"]] = {
-            "pages": [{k: v for k, v in pg.items() if k != "area"} for pg in p["pages"]],
+            "pages": [page_entry(pg) for pg in p["pages"]],
             "resolutions": p["resolutions"],
             "media": [{"code": c, "label": p["media"].get(c, str(c)), "qualities": canon.MEDIA[c][1],
                        "art": canon.MEDIA[c][2]} for c in canon.MEDIA_ORDER],
@@ -75,7 +102,7 @@ def open_image():
 def _ctx():
     body = request.json or {}
     queue = body.get("queue")
-    if queue not in [q["name"] for q in cups.list_queues()]:
+    if queue not in [q["name"] for q in queues()]:
         raise ValueError("Choose a PRO-10S printer")
     img = IMAGES.get(body.get("image"))
     return body, queue, img, ppd_for(queue)
@@ -88,15 +115,19 @@ def preview():
         r = job.resolve(body["settings"], ppd)
         out = {k: r.get(k) for k in ("errors", "notes", "opts", "quality", "source", "profile_id", "canon_profile")}
         out["profile_path"] = r.get("profile_path")
-        if img is None or r["errors"]:
+        if r["errors"]:
             return jsonify(out)
         hdr = cups.raster_header(queue, r["page"]["name"], int(r["settings"]["dpi"]))
+        if img is None:
+            out["geo"] = render.page_geo(job.render_settings(r), r["page"], hdr)
+            return jsonify(out)
         with LOCK:
             jpg, lay, geo = render.preview(img, job.render_settings(r), r["page"], hdr)
         out["jpg"] = base64.b64encode(jpg).decode()
         out["geo"] = geo
         out["layout"] = {k: lay[k] for k in ("print_w_mm", "print_h_mm", "effective_ppi", "cropped", "rot",
                                              "offset_x_mm", "offset_y_mm", "visible")}
+        out["layout"]["dpi"] = int(r["settings"]["dpi"])
         return jsonify(out)
     except Exception as e:
         return jsonify(errors=[str(e)]), 400

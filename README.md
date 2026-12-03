@@ -10,16 +10,24 @@ It opens in your browser at http://127.0.0.1:8765 and is only reachable from thi
 
 ## Usage
 
-1. Drop an image on the window. JPEG, TIFF (8/16-bit), PNG, HEIC, PSD, RAW and WebP all work; anything macOS can open will load.
-2. Pick the **media type**. Only the quality levels and paper sizes the PRO-10S driver really supports for that paper are offered.
-3. Pick the **ICC profile**. "Canon profile for this paper" picks Canon's profile for that media and quality. Your own profiles (HFA, ILFORD, Tecco, …) are listed from `~/Library/ColorSync/Profiles` and `/Library/ColorSync/Profiles`.
-4. Choose the rendering intent and black point compensation. The preview is a soft proof through the chosen profile.
-5. Set the layout:
-   - **Crop** (toolbar): drag a crop box on the image, or click and drag to draw a new one. Aspect presets: original, paper, 1:1, 3:2, 4:3, 5:4, 7:5, 16:9… "Portrait ↔ Landscape" flips the ratio. Press **Apply crop** to use it.
-   - **Layout** (toolbar): drag the image on the page to move it. It snaps to the centre; hold ⌥ to stop snapping. Scroll or use −/+ to resize, and **Centre** resets the position.
-   - **Size**: fit inside the page, fill the page (pan within the overflow), exact print width in mm, or image DPI × scale. Add a margin if you want white space.
-   - Offsets can also be typed in mm.
-6. **Test** writes the exact printer raster to the Desktop and checks it against the Canon driver, without printing. **Print** sends the job.
+The window is the paper. The panel on the right has three sections, top to bottom, and the Print button stays at the bottom.
+
+1. **Open a photo**: drop it anywhere on the window, click the empty page, or press ⌘O. JPEG, TIFF (8/16-bit), PNG, HEIC, PSD, RAW and WebP all work; anything macOS can open will load.
+2. **Paper**: media type, paper size, then **Borders**: *Standard*, *Borderless* or *30 mm art*. Only options the PRO-10S driver accepts for that media can be clicked. Fine-art, matte-art and canvas media allow only 30 mm art margins; all photo papers allow borderless (measured with the driver). Quality levels the driver doesn't honour are greyed out. Feed switches to the right slot when you change media.
+3. **Colour**: printer profile (Canon's own for the paper, any profile in `~/Library/ColorSync/Profiles` / `/Library/ColorSync/Profiles`, or *No colour management* for profiling targets), rendering intent, black point compensation.
+   The pills above the page control the preview only, never the print: **Soft proof** (P) switches it on and off, **Paper white** shows the paper colour and real black density (absolute colorimetric proof), and **Gamut warning** (G) paints colours the paper cannot reach magenta.
+4. **Size & position**:
+   - **Fit**, **Fill**, **Custom** or **Native** (the photo's own ppi × scale). W × H always show the real print size; typing either switches to Custom. Unlock the padlock and type a different W × H: the photo is cropped to those proportions.
+   - The line under it shows the effective ppi (green ≥ 240, amber, red < 150).
+   - **Orientation**: Auto (turn to match the paper), Upright, or Turned 90°.
+   - **Position**: a 9-point anchor (e.g. top-centre for a photo with space below) plus a mm shift from that anchor. Dragging the photo snaps to the anchor (hold ⌥ to stop snapping).
+   - **Margins**: one value or **Per side** (T/R/B/L), e.g. a wider bottom margin for a signature.
+   - Blue labels on the page show the distance from each paper edge to the photo in mm.
+5. **Crop** (C, or the toolbar under the page): drag the box or draw a new one; ratio presets Free, Original, Paper, 1:1, 3:2, 4:3, 5:4, 7:5, 16:9, ⇄ to swap orientation. ↵ or double-click applies, esc cancels.
+6. **Presets** (top bar): save the current paper, colour, margin and resolution settings under a name ("Platinum A4 – HFA") and get them back in one click. The current preset is ticked.
+7. **Test** writes the exact printer raster to the Desktop and checks it against the Canon driver without printing. **Print** (⌘P) sends it; set copies with the stepper.
+
+Every change can be undone with ⌘Z (⇧⌘Z redoes). Press ? for all shortcuts: F fit, ⇧F fill, 0 centre, R orientation, arrows nudge 1 mm (⇧ 10 mm, ⌥ 0.1 mm), +/− or scroll to resize.
 
 ## How it works (and why the colour is right)
 
@@ -42,7 +50,7 @@ Choose **"No colour management (print profiling target)"** to send a target's RG
 
 ## Files
 
-- `proprint/lcms.py`: LittleCMS 2 binding (16-bit, BPC, soft proof)
+- `proprint/lcms.py`: LittleCMS 2 binding (16-bit, BPC, soft proof, paper-white proof, gamut alarm)
 - `proprint/render.py`: image loading via macOS `sips`, layout, resampling, raster writer
 - `proprint/cups.py`: printer discovery, PPD parsing, raster header, driver check, `lp` submission
 - `proprint/canon.py`: PRO-10S media / quality / profile tables

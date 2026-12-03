@@ -12,7 +12,8 @@ PROFILE_DIRS = [os.path.expanduser("~/Library/ColorSync/Profiles"), "/Library/Co
 DEFAULTS = {"media": 51, "quality": 5, "source": "auto", "profile": "auto", "intent": "relative",
             "bpc": True, "fit": "fit", "rotate": "auto", "border_mm": 0.0, "scale_pct": 100.0,
             "copies": 1, "dpi": 600, "profile_id": "auto",
-            "zoom_pct": 100.0, "width_mm": 200.0, "offset_x_mm": 0.0, "offset_y_mm": 0.0, "crop": None}
+            "zoom_pct": 100.0, "width_mm": 200.0, "offset_x_mm": 0.0, "offset_y_mm": 0.0, "crop": None,
+            "align_x": 0.5, "align_y": 0.5, "proof": True, "paper_white": False, "gamut": False}
 
 
 def printer_profiles():
@@ -92,7 +93,8 @@ def resolve(s, ppd):
 def render_settings(r):
     s = r["settings"]
     out = {k: s[k] for k in ("fit", "rotate", "border_mm", "scale_pct", "zoom_pct", "width_mm",
-                             "offset_x_mm", "offset_y_mm", "crop", "intent")}
+                             "offset_x_mm", "offset_y_mm", "crop", "intent", "align_x", "align_y",
+                             "proof", "paper_white", "gamut")}
     out.update(profile_path=r["profile_path"], bpc=bool(s["bpc"]))
     return out
 
