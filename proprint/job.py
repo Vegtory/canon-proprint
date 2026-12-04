@@ -52,9 +52,17 @@ def resolve(s, ppd):
         quality = qualities[0]
     page = next((p for p in ppd["pages"] if p["name"] == s["page"]), None)
     if not page:
+        page, err = cups.custom_page(s["page"], ppd)
+        if err:
+            errors.append(err)
+            return {"errors": errors}
+    if not page:
         errors.append("Choose a paper size")
         return {"errors": errors}
-    if not canon.size_allowed(media, page["name"]):
+    if page.get("custom") and art:
+        errors.append("Fine-art, matte-art and canvas media need a 30 mm Art Paper size; the Canon driver has no "
+                      "custom size with those margins. Choose a standard Art Paper size.")
+    elif not canon.size_allowed(media, page["name"]):
         errors.append("This paper needs a size with 30 mm margins (\"… Art Paper\" sizes). "
                       "The Canon driver stops the job otherwise.")
     source = canon.default_source(media) if s["source"] == "auto" else int(s["source"])
@@ -99,7 +107,10 @@ def render_settings(r):
     return out
 
 
-def make_print(queue, img, s, ppd, dry_run=False, save_to=None):
+def make_print(queue, img, s, ppd, dry_run=False, save_to=None, progress=None):
+    """progress(stage, fraction): stages are check, render, write, send."""
+    progress = progress or (lambda stage, f: None)
+    progress("check", 0)
     r = resolve(s, ppd)
     if r["errors"]:
         raise ValueError(" ".join(r["errors"]))
@@ -107,16 +118,20 @@ def make_print(queue, img, s, ppd, dry_run=False, save_to=None):
     ok, msg = cups.check_with_driver(queue, hdr, r["opts"])
     if not ok:
         raise ValueError(msg)
+    progress("render", 0)
     t0 = time.time()
-    page, lay = render.render_page(img, render_settings(r), hdr)
+    page, lay = render.render_page(img, render_settings(r), hdr, lambda f: progress("render", f))
     path = save_to or os.path.join(cups.WORKDIR, "job-%s.ras" % uuid.uuid4().hex[:8])
-    render.write_raster(path, hdr, page, int(r["settings"]["copies"]))
+    progress("write", 0)
+    render.write_raster(path, hdr, page, int(r["settings"]["copies"]), lambda f: progress("write", f))
     del page
     result = {"options": r["opts"], "raster": path, "render_seconds": round(time.time() - t0, 1),
               "size_mb": round(os.path.getsize(path) / 1e6), "layout": lay, "driver_check": msg}
     if not dry_run:
+        progress("send", 0)
         try:
             result["lp"] = cups.submit(queue, path, r["opts"], img.name)
+            result["job_id"] = cups.job_id_from_lp(result["lp"])
         finally:
             if not save_to:
                 os.unlink(path)

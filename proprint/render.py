@@ -219,14 +219,16 @@ def _layout_for(img, st, info):
     return layout(sw, sh, img.dpi, info["width"], info["height"], info["dpi"][0], st)
 
 
-def render_page(img, st, hdr):
-    """Produce the printer-RGB uint16 array for the printable area."""
+def render_page(img, st, hdr, progress=None):
+    """Produce the printer-RGB uint16 array for the printable area. progress(fraction) is optional."""
+    progress = progress or (lambda f: None)
     info = cups.header_info(hdr)
     W, H = info["width"], info["height"]
     lay = _layout_for(img, st, info)
     if not lay["visible"]:
         raise ValueError("The image is positioned completely off the paper")
     src, box = _crop_src(img, lay, st)
+    progress(0.1)
     if st["profile_path"]:  # colour-managed: source -> printer ICC, 16-bit
         dst_prof = lcms.Profile.from_file(st["profile_path"])
         conv = lcms.transform(src, img.profile, dst_prof, st["intent"], st["bpc"])
@@ -235,27 +237,32 @@ def render_page(img, st, hdr):
             raise ValueError("'No colour management' needs an RGB or greyscale image, not CMYK")
         conv = src
     del src
+    progress(0.6)
     x, y, w, h = lay["dst"]
     w, h = min(w, W - x), min(h, H - y)
     placed = _resize16(conv, (w, h), box)
     if placed.shape[2] == 1:
         placed = np.repeat(placed, 3, axis=2)
     del conv
+    progress(0.95)
     page = np.full((H, W, 3), 65535, dtype=np.uint16)  # paper white = no ink
     page[y:y + h, x:x + w] = placed
     return page, lay
 
 
-def write_raster(path, hdr, page, copies=1):
+def write_raster(path, hdr, page, copies=1, progress=None):
     info = cups.header_info(hdr)
     assert page.shape == (info["height"], info["width"], 3)
     assert info["bpc"] == 16 and info["colors"] == 3 and info["bytes_per_line"] == info["width"] * 6
     data = page.astype("<u2", copy=False)
+    n = max(1, copies)
     with open(path, "wb") as f:
-        for _ in range(max(1, copies)):
+        for c in range(n):
             f.write(hdr)
             for y in range(0, page.shape[0], 256):
                 f.write(data[y:y + 256].tobytes())
+                if progress and y % 2048 == 0:
+                    progress((c + y / page.shape[0]) / n)
 
 
 GAMUT_ALARM = (65535, 0, 65535)  # magenta: stands out in almost any photo
@@ -319,7 +326,16 @@ def preview(img, st, page_info, hdr, max_px=1600):
     fx, fy, fw, fh = lay["full"]
     k = min(1.0, max_px / max(fw, fh), 1.0)
     pw, ph = max(1, int(round(fw * k))), max(1, int(round(fh * k)))
-    rgb8 = _to_srgb8(_small(np.ascontiguousarray(a), pw, ph), img, st)
+    # Shrink first (on the strided view, no full-size copy), and keep the result: moving the photo or
+    # changing colour settings then only redoes the colour transform.
+    key = (tuple(st.get("crop") or ()), lay["rot"], pw, ph)
+    cached = getattr(img, "_preview_src", None)
+    if cached and cached[0] == key:
+        small = cached[1]
+    else:
+        small = _small(a, pw, ph)
+        img._preview_src = (key, small)
+    rgb8 = _to_srgb8(small, img, st)
     buf = io.BytesIO()
     Image.fromarray(rgb8).save(buf, "JPEG", quality=90)
     l, b, r, t = info["imageable_pt"]

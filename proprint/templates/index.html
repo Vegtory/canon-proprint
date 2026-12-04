@@ -155,8 +155,6 @@
   #msgs div { font-size:12px; padding:6px 9px; border-radius:7px; }
   #msgs .e { color:var(--err); background:color-mix(in srgb, var(--err) 10%, transparent); }
   #msgs .n { color:var(--warn); background:color-mix(in srgb, var(--warn) 11%, transparent); }
-  #summary { font-size:11.5px; color:var(--mute); margin-bottom:8px; line-height:1.45; }
-  #summary b { color:var(--ink); font-weight:600; }
   .printrow { display:flex; gap:8px; align-items:center; }
   .stepper { display:flex; align-items:center; border:1px solid var(--line); border-radius:7px; background:var(--field); flex:none; }
   .stepper button { border:0; background:transparent; width:24px; height:28px; cursor:pointer; color:var(--mute); font-size:15px; }
@@ -167,6 +165,59 @@
            font-size:13px; opacity:0; transition:all .25s; pointer-events:none; z-index:50; max-width:70vw; box-shadow:0 6px 24px rgba(0,0,0,.3); }
   #toast.on { opacity:1; transform:translate(-50%, 0); }
   #toast.err { background:var(--err); }
+
+  /* printer status + job progress */
+  #pstat { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--mute); margin-bottom:8px; min-height:16px; }
+  #pstat .dot { width:7px; height:7px; border-radius:50%; background:var(--faint); flex:none; }
+  #pstat.ok .dot { background:var(--good); } #pstat.warn .dot { background:var(--warn); } #pstat.err .dot { background:var(--err); }
+  #pstat.warn #pText { color:var(--warn); } #pstat.err #pText { color:var(--err); }
+  #pText { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #inks { display:flex; gap:2px; align-items:flex-end; height:14px; flex:none; cursor:default; }
+  #inks i { width:4px; height:14px; border-radius:1px; background:var(--field); position:relative; overflow:hidden; display:block; }
+  #inks i b { position:absolute; left:0; right:0; bottom:0; display:block; }
+  #inks i.low { outline:1px solid var(--err); outline-offset:1px; }
+  #job { border:1px solid var(--line); border-radius:9px; padding:9px 10px; margin-bottom:10px; background:var(--field); }
+  #job.err { border-color:color-mix(in srgb, var(--err) 55%, transparent); background:color-mix(in srgb, var(--err) 7%, var(--field)); }
+  #job.attn { border-color:color-mix(in srgb, var(--warn) 55%, transparent); background:color-mix(in srgb, var(--warn) 8%, var(--field)); }
+  #job.ok { border-color:color-mix(in srgb, var(--good) 45%, transparent); }
+  #job .jt { display:flex; gap:8px; align-items:baseline; font-size:12px; }
+  #jTitle { font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #jTime { color:var(--mute); font-variant-numeric:tabular-nums; font-size:11px; flex:none; }
+  #jSub { font-size:11px; color:var(--mute); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #jBar { height:4px; border-radius:2px; background:var(--line); margin:7px 0 6px; overflow:hidden; position:relative; }
+  #jBar b { position:absolute; left:0; top:0; bottom:0; background:var(--acc); border-radius:2px; transition:width .4s; display:block; }
+  #jBar.ind b { width:30% !important; animation:slide 1.3s ease-in-out infinite; }
+  #job.err #jBar b { background:var(--err); } #job.attn #jBar b { background:var(--warn); } #job.ok #jBar b { background:var(--good); }
+  @keyframes slide { from { left:-30%; } to { left:100%; } }
+  #jSteps { display:flex; gap:4px; font-size:10.5px; color:var(--faint); }
+  #jSteps span { flex:1; text-align:center; }
+  #jSteps span.done { color:var(--mute); } #jSteps span.now { color:var(--ink); font-weight:600; }
+  #jSteps span.bad { color:var(--err); font-weight:600; }
+  #jAlerts:empty { display:none; }
+  #jAlerts { margin-top:7px; display:flex; flex-direction:column; gap:3px; font-size:12px; }
+  #jAlerts .error { color:var(--err); } #jAlerts .warning { color:var(--warn); } #jAlerts .info { color:var(--mute); }
+  #jBtns { display:flex; gap:6px; margin-top:8px; justify-content:flex-end; }
+  #jBtns:empty { display:none; }
+  #jBtns .btn { padding:3px 10px; font-size:12px; }
+
+  /* maintenance sheet */
+  #maint { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:60; }
+  #maint.on { display:flex; }
+  #maint > div { background:var(--panel); border-radius:14px; padding:20px 24px 18px; width:560px; max-width:94vw; max-height:92vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  #maint h3 { margin:0 0 2px; font-size:15px; display:flex; align-items:center; }
+  #maint h3 .x { margin-left:auto; border:0; background:none; font-size:18px; color:var(--mute); cursor:pointer; }
+  #maint .lead { color:var(--mute); font-size:12px; margin:0 0 12px; }
+  .mrow { display:flex; gap:14px; align-items:center; padding:11px 0; border-top:1px solid var(--line); }
+  .mrow > div { flex:1; } .mrow b { display:block; font-size:13px; margin-bottom:2px; }
+  .mrow p { margin:0; font-size:12px; color:var(--mute); line-height:1.45; }
+  .mrow .btn { flex:none; min-width:118px; }
+  .mrow .last { font-size:11px; color:var(--faint); margin-top:3px; }
+  .nzguide { display:flex; gap:16px; background:var(--field); border-radius:9px; padding:10px 12px; margin:4px 0 12px; align-items:center; }
+  .nzguide figure { margin:0; text-align:center; font-size:11px; color:var(--mute); }
+  .nzguide figure svg { display:block; background:#fff; border-radius:4px; border:1px solid var(--line); margin-bottom:4px; }
+  .nzguide p { margin:0; font-size:12px; color:var(--mute); flex:1; line-height:1.5; }
+  #mAdvice:empty { display:none; }
+  #mAdvice { font-size:12px; padding:8px 10px; border-radius:8px; margin-bottom:10px; color:var(--warn); background:color-mix(in srgb, var(--warn) 11%, transparent); }
 
   /* shortcuts sheet */
   #help { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:60; }
@@ -186,6 +237,7 @@
   <select id="queue" class="hide" title="Printer"></select>
   <select id="presetSel" title="Presets store paper, colour and margin settings"></select>
   <button class="btn" id="openBtn" title="Open a photo (⌘O)">Open…</button>
+  <button class="btn" id="maintBtn" title="Nozzle check and print head cleaning">Maintenance</button>
   <button class="btn icon" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
 </header>
 <main>
@@ -219,7 +271,16 @@
       <section class="sec">
         <h2>Paper <span id="paperHint"></span></h2>
         <div class="f"><label for="media">Media type</label><select id="media"></select></div>
-        <div class="f"><label for="paper">Paper size</label><select id="paper"></select></div>
+        <div class="f"><label for="paper">Paper size</label><select id="paper"></select>
+          <div class="hide" id="customRow" style="margin-top:6px">
+            <div class="row" style="gap:4px">
+              <div class="unit" data-u="mm" data-pre="W"><input type="number" id="cwIn" step="0.5" title="Paper width: across the printer"></div>
+              <button id="cSwap" class="btn" style="flex:none;padding:4px 7px" title="Swap width and length">⇄</button>
+              <div class="unit" data-u="mm" data-pre="L"><input type="number" id="chIn" step="0.5" title="Paper length: along the feed"></div>
+              <button id="cSave" class="btn" style="flex:none;padding:4px 9px"></button>
+            </div>
+            <div class="hint" id="customHint"></div>
+          </div></div>
         <div class="f"><span class="lbl">Borders</span><div class="seg" id="variantSeg"></div></div>
         <div class="f row">
           <div><span class="lbl">Quality</span><div class="seg" id="qualitySeg"></div></div>
@@ -287,7 +348,15 @@
 
     <div id="foot">
       <div id="msgs"></div>
-      <div id="summary"></div>
+      <div id="job" class="hide">
+        <div class="jt"><span id="jTitle"></span><span id="jTime"></span></div>
+        <div id="jSub"></div>
+        <div id="jBar"><b></b></div>
+        <div id="jSteps"></div>
+        <div id="jAlerts"></div>
+        <div id="jBtns"></div>
+      </div>
+      <div id="pstat"><span class="dot"></span><span id="pText">Checking printer…</span><span id="inks"></span><a href="#" id="pMaint" style="color:var(--acc);text-decoration:none;flex:none">Maintenance…</a></div>
       <div class="printrow">
         <div class="stepper" title="Copies"><button id="cMinus">−</button><input type="number" id="copies" min="1" max="99" value="1"><button id="cPlus">+</button></div>
         <button class="btn" id="testBtn" title="Render the exact printer raster to the Desktop and check it with the Canon driver, without printing">Test</button>
@@ -297,6 +366,28 @@
   </aside>
 </main>
 <div id="toast"></div>
+<div id="maint"><div>
+  <h3>Printer maintenance <button class="x" id="mClose" title="Close (esc)">×</button></h3>
+  <p class="lead">Faint colours, stripes (banding) or a colour cast that wasn't there before usually mean blocked nozzles. Start with a nozzle check.</p>
+  <div id="mAdvice"></div>
+  <div class="mrow"><div><b>1 · Nozzle check</b>
+    <p>Prints a test pattern so you can see if any nozzles are blocked. Load one sheet of plain A4 or Letter paper in the rear tray.</p>
+    <div class="last" id="mLast-nozzle"></div></div>
+    <button class="btn primary" data-act="nozzle">Print check</button></div>
+  <div class="nzguide">
+    <figure><svg width="92" height="46" viewBox="0 0 92 46" id="nzGood"></svg>Good</figure>
+    <figure><svg width="92" height="46" viewBox="0 0 92 46" id="nzBad"></svg>Blocked nozzles</figure>
+    <p>Look closely, with a loupe if you have one. Every short line should be there with no gaps, and every colour block even, with no white streaks. Missing lines or streaks → clean.</p>
+  </div>
+  <div class="mrow"><div><b>2 · Cleaning</b>
+    <p>Flushes ink through the print head (about 1–2 minutes, uses a little ink). Afterwards print the nozzle check again. Repeat once if needed.</p>
+    <div class="last" id="mLast-clean"></div></div>
+    <button class="btn" data-act="clean">Clean</button></div>
+  <div class="mrow"><div><b>3 · Deep cleaning</b>
+    <p>Stronger, and uses noticeably more ink. Only if two cleanings didn't help. If the check still shows gaps afterwards, leave the printer switched off (not unplugged) for 24 hours, then deep-clean once more.</p>
+    <div class="last" id="mLast-deep"></div></div>
+    <button class="btn" data-act="deep">Deep clean</button></div>
+</div></div>
 <div id="help"><div>
   <h3>Keyboard shortcuts</h3>
   <table>
@@ -334,6 +425,7 @@ const PERSIST = ["queue", "media", "paper", "variant", "quality", "source", "pro
 const PRESET_KEYS = ["media", "paper", "variant", "quality", "source", "profile", "intent", "bpc", "margins", "sides", "dpi"];
 let S = { ...DEFAULT_S, ...pick(JSON.parse(localStorage.getItem("proprint2") || "{}"), PERSIST) };
 let PRESETS = JSON.parse(localStorage.getItem("proprint-presets") || "[]");
+let SIZES = JSON.parse(localStorage.getItem("proprint-sizes") || "[]");  // saved custom paper sizes [{name, w, h}] in mm
 const undoStack = [], redoStack = [];
 
 function pick(o, keys) { const r = {}; for (const k of keys) if (o[k] !== undefined) r[k] = o[k]; return r; }
@@ -361,12 +453,27 @@ function undo(redo = false) {
 /* ================= printer data ================= */
 const P = () => INIT && INIT.printers[S.queue];
 const mediaInfo = () => P().media.find(m => m.code == S.media) || P().media[0];
+/* Custom paper sizes are paper keys "custom:WxH" (mm). The PRO-10S driver gives them standard margins only,
+   and fine-art media refuse them (they need the 30 mm Art Paper sizes). */
+const isCustom = key => typeof key === "string" && key.startsWith("custom:");
+const customKey = (w, h) => `custom:${+fmt(w)}x${+fmt(h)}`;
+function customDims(key) { const [w, h] = key.slice(7).split("x").map(Number); return { w, h }; }
+const savedSize = key => SIZES.find(z => customKey(z.w, z.h) === key);
+function customPage(key) {
+  const { w, h } = customDims(key), z = savedSize(key);
+  return { name: `Custom.${w}x${h}mm`, paper: key, variant: "standard", custom: true, w_mm: w, h_mm: h,
+           paper_label: z ? z.name : "Custom size", label: "Custom" };
+}
 function variantsFor(paperKey) {
   const m = mediaInfo();
+  if (isCustom(paperKey)) return P().custom && !m.art ? ["standard"] : [];
   const vs = P().pages.filter(p => p.paper === paperKey).map(p => p.variant);
   return m.art ? vs.filter(v => v === "art") : vs;
 }
-function pageFor() { return P().pages.find(p => p.paper === S.paper && p.variant === S.variant); }
+function pageFor() {
+  if (isCustom(S.paper)) return S.variant === "standard" && variantsFor(S.paper).length ? customPage(S.paper) : undefined;
+  return P().pages.find(p => p.paper === S.paper && p.variant === S.variant);
+}
 function papers() {  // unique papers usable with this media, in PPD order
   const out = [], seen = new Set();
   for (const p of P().pages) {
@@ -377,13 +484,19 @@ function papers() {  // unique papers usable with this media, in PPD order
   }
   return out;
 }
+function customPapers() {  // saved sizes, plus the current one if it isn't saved
+  if (!P().custom || mediaInfo().art) return [];
+  const out = SIZES.map(z => ({ key: customKey(z.w, z.h), label: z.name, w: z.w, h: z.h }));
+  if (isCustom(S.paper) && !savedSize(S.paper)) { const { w, h } = customDims(S.paper); out.push({ key: S.paper, label: "Custom size", w, h }); }
+  return out;
+}
 function normalise() {
   if (!INIT || !P()) return;
   const m = mediaInfo();
   S.media = m.code;
   if (!m.qualities.includes(+S.quality)) S.quality = m.qualities.includes(5) ? 5 : m.qualities[0];
   const ps = papers();
-  if (!ps.some(p => p.key === S.paper)) S.paper = (ps.find(p => p.key === "595x842") || ps[0]).key;
+  if (!ps.some(p => p.key === S.paper) && !customPapers().some(p => p.key === S.paper)) S.paper = (ps.find(p => p.key === "595x842") || ps[0]).key;
   const vs = variantsFor(S.paper);
   if (!vs.includes(S.variant)) S.variant = vs.includes("standard") ? "standard" : vs[0];
   if (![7, 38].includes(+S.source)) S.source = m.art ? 38 : 7;
@@ -449,7 +562,21 @@ function syncUI() {
   const rest = p.media.filter(x => !known.has(x.code)).map(x => [x.code, x.label]);
   if (rest.length) groups.push({ group: "More", items: rest });
   opts($("media"), groups, S.media);
-  opts($("paper"), papers().map(x => [x.key, `${x.label} — ${fmt(x.w, 0)} × ${fmt(x.h, 0)} mm`]), S.paper);
+  const paperItem = x => [x.key, `${x.label} — ${fmt(x.w, x.w % 1 ? 1 : 0)} × ${fmt(x.h, x.h % 1 ? 1 : 0)} mm`];
+  const paperItems = papers().map(paperItem), cps = customPapers();
+  if (cps.length) paperItems.push({ group: "Custom sizes", items: cps.map(paperItem) });
+  if (p.custom) paperItems.push(m.art ? ["custom-art", "Custom size… (not for fine-art media: needs 30 mm Art Paper sizes)"] : ["custom-new", "Custom size…"]);
+  opts($("paper"), paperItems, S.paper);
+  if (p.custom && m.art) $("paper").querySelector('option[value="custom-art"]').disabled = true;
+  const cust = isCustom(S.paper);
+  $("customRow").classList.toggle("hide", !cust);
+  if (cust) {
+    const { w, h } = customDims(S.paper), c = p.custom;
+    setVal($("cwIn"), w); setVal($("chIn"), h);
+    $("cSave").textContent = savedSize(S.paper) ? "Remove" : "Save…";
+    $("cSave").title = savedSize(S.paper) ? "Remove this size from the list" : "Keep this size in the paper list under a name";
+    $("customHint").textContent = `Width ${c.min_w_mm}–${c.max_w_mm} mm, length ${c.min_h_mm}–${c.max_h_mm} mm. Standard margins only; the Canon driver is asked whether it takes the size.`;
+  }
   const vs = variantsFor(S.paper);
   seg($("variantSeg"), ["standard", "borderless", "art"].map(v => [v, VARIANT_LABEL[v], !vs.includes(v),
       vs.includes(v) ? VARIANT_TITLE[v] : (m.art && v !== "art" ? "This media needs 30 mm margins (the Canon driver refuses others)" : "Not available for this paper size")]),
@@ -459,7 +586,7 @@ function syncUI() {
   seg($("sourceSeg"), [[7, "Rear tray"], [38, "Manual feed"]].map(([v, t]) => [v, t, false,
       (v === 38 ? "Rear manual slot, one sheet at a time: fine art and thick media" : "Top rear tray") + ((m.art ? 38 : 7) === v ? " (Canon's default for this media)" : "")]), S.source, v => set({ source: +v }));
   const pg = pageFor();
-  $("paperHint").textContent = pg ? `${fmt(pg.w_mm, 0)} × ${fmt(pg.h_mm, 0)} mm` : "";
+  $("paperHint").textContent = pg ? `${fmt(pg.w_mm, pg.custom ? 1 : 0)} × ${fmt(pg.h_mm, pg.custom ? 1 : 0)} mm` : "";
 
   // colour
   const installed = INIT.profiles.filter(x => !x.canon).map(x => [x.path, x.name]);
@@ -507,7 +634,7 @@ function syncUI() {
   opts($("dpi"), (p.resolutions.filter(r => r >= 600).length ? p.resolutions.filter(r => r >= 600) : [600]).map(r => [r, r + " ppi"]), S.dpi);
   opts($("profile_id"), [["auto", "Automatic (matches media and quality)"], ...p.profile_ids.map(x => [x.id, x.id + " — " + x.file])], S.profile_id);
   setVal($("copies"), S.copies);
-  renderDock(); summary();
+  renderDock();
 }
 function lockSVG(on) {
   return on ? '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>'
@@ -525,18 +652,6 @@ function renderAlign() {
   }
   for (const b of el.children) b.classList.toggle("on", +b.dataset.ax === S.align_x && +b.dataset.ay === S.align_y);
 }
-function summary() {
-  const pg = pageFor(), m = mediaInfo();
-  const prof = S.profile === "none" ? "no colour management" : S.profile === "auto" ? (LAST && LAST.canon_profile || "Canon profile") :
-               (INIT.profiles.find(x => x.path === S.profile) || {}).name;
-  const parts = [`<b>${pg ? pg.paper_label : "—"}</b> ${VARIANT_LABEL[S.variant].toLowerCase()}`, m.label, INIT.quality_labels[S.quality] + " quality",
-                 S.source === 38 ? "manual feed" : "rear tray"];
-  let size = "";
-  if (LAY && IMG) size = `<br><b>${fmt(LAY.print_w_mm, 0)} × ${fmt(LAY.print_h_mm, 0)} mm</b> at ${Math.round(LAY.effective_ppi)} ppi · ${prof}`;
-  else size = `<br>${prof}`;
-  $("summary").innerHTML = parts.join(" · ") + size;
-}
-
 /* ================= dock ================= */
 const RATIOS = [["free", "Free"], ["orig", "Original"], ["paper", "Paper"], ["1", "1:1"], ["1.5", "3:2"], ["1.3333", "4:3"], ["1.25", "5:4"], ["1.4", "7:5"], ["1.7778", "16:9"]];
 function renderDock() {
@@ -624,6 +739,7 @@ async function doPreview() {
   try { r = await post("/api/preview", { queue: S.queue, image: IMG && IMG.id, settings: serverSettings() }); }
   catch (e) { r = { errors: ["ProPrint is not running: start it again with ./proprint.sh"] }; }
   if (my !== seq) return;
+  if (r.stale) { refresh(); return; }  // the server skipped it for a newer request (e.g. from another window)
   $("busy").classList.remove("on");
   LAST = r;
   const list = [];
@@ -651,8 +767,7 @@ async function doPreview() {
   $("profileHint").textContent = S.profile === "auto" && r.canon_profile ? r.canon_profile : S.profile === "none" ? "Printer receives the photo's RGB numbers unchanged" : "";
   $("opts").textContent = r.opts ? Object.entries(r.opts).map(([k, v]) => `-o ${k}=${v}`).join("\n") : "";
   msgs(list);
-  const blocked = !IMG || (r.errors && r.errors.length) || (LAY && !LAY.visible);
-  $("printBtn").disabled = $("testBtn").disabled = !!blocked;
+  doPreviewButtons();
   syncUI();
 }
 function msgs(list) {
@@ -683,10 +798,11 @@ function drawPage(t = { dx: 0, dy: 0, s: 1 }) {
   place($("clip"), GEO.avail, k);
   const lab = $("pageLabel"), pgi = pageFor();
   lab.style.left = left + "px"; lab.style.width = W + "px"; lab.style.top = top + H + 10 + "px";
-  lab.textContent = pgi ? `${pgi.paper_label} · ${fmt(pgi.w_mm, 0)} × ${fmt(pgi.h_mm, 0)} mm` + (S.variant === "borderless" ? " · borderless" : "") : "";
+  lab.textContent = pgi ? `${pgi.paper_label} · ${fmt(pgi.w_mm, pgi.custom ? 1 : 0)} × ${fmt(pgi.h_mm, pgi.custom ? 1 : 0)} mm` + (S.variant === "borderless" ? " · borderless" : "") : "";
   const ed = $("emptyDrop");
   ed.classList.toggle("hide", !!IMG);
-  if (!IMG) { place(ed, GEO.avail, k); $("ghost").style.display = $("pimg").style.display = "none"; $("dims").innerHTML = ""; return; }
+  // GEO.image is missing just after opening a photo (GEO is still the empty page's): wait for its preview
+  if (!IMG || !GEO.image) { if (!IMG) place(ed, GEO.avail, k); $("ghost").style.display = $("pimg").style.display = "none"; $("dims").innerHTML = ""; return; }
   $("ghost").style.display = $("pimg").style.display = "block";
   const g = GEO.image;
   const cx = g[0] + g[2] * S.align_x, cy = g[1] + g[3] * S.align_y;   // scale about the anchor
@@ -922,9 +1038,18 @@ $("presetSel").onchange = e => {
 };
 
 /* ================= panel events ================= */
-$("queue").onchange = e => set({ queue: e.target.value });
+$("queue").onchange = e => { set({ queue: e.target.value }); pollPrinter(); };
 $("media").onchange = e => { const m = P().media.find(x => x.code == e.target.value); set({ media: +e.target.value, source: m.art ? 38 : 7, profile_id: "auto" }); };
-$("paper").onchange = e => set({ paper: e.target.value });
+$("paper").onchange = e => {
+  const v = e.target.value;
+  if (v === "custom-new") {  // start from the current paper's size
+    const pg = pageFor(), c = P().custom;
+    const w = Math.min(c.max_w_mm, Math.max(c.min_w_mm, pg ? pg.w_mm : 210)), h = Math.min(c.max_h_mm, Math.max(c.min_h_mm, pg ? pg.h_mm : 297));
+    set({ paper: customKey(w, h), variant: "standard" });
+    $("cwIn").focus(); $("cwIn").select();
+  } else if (v === "custom-art") syncUI();
+  else set({ paper: v });
+};
 $("profile").onchange = e => set({ profile: e.target.value });
 $("bpc").onchange = e => set({ bpc: e.target.checked });
 $("dpi").onchange = e => set({ dpi: +e.target.value });
@@ -933,6 +1058,21 @@ $("vProof").onclick = () => set({ proof: !S.proof }, { undo: false });
 $("vPaper").onclick = () => set({ paper_white: !(S.proof && S.paper_white), proof: true }, { undo: false });
 $("vGamut").onclick = () => set({ gamut: !(S.proof && S.gamut), proof: true }, { undo: false });
 const onNum = (id, fn) => $(id).addEventListener("change", e => { const v = parseFloat(e.target.value); if (isFinite(v)) fn(v); else syncUI(); });
+function setCustom(w, h) { set({ paper: customKey(w, h), variant: "standard" }); }  // a saved size is never changed in place
+function saveSizes() { localStorage.setItem("proprint-sizes", JSON.stringify(SIZES)); $("paper")._key = null; }
+onNum("cwIn", w => setCustom(w, customDims(S.paper).h));
+onNum("chIn", h => setCustom(customDims(S.paper).w, h));
+$("cSwap").onclick = () => { const { w, h } = customDims(S.paper); setCustom(h, w); };
+$("cSave").onclick = () => {
+  const z = savedSize(S.paper);
+  if (z) { if (confirm(`Remove "${z.name}" from the paper list?`)) { SIZES = SIZES.filter(x => x !== z); saveSizes(); syncUI(); } return; }
+  const { w, h } = customDims(S.paper);
+  const name = prompt("Name this paper size:", `${fmt(w)} × ${fmt(h)} mm`);
+  if (!name) return;
+  SIZES = SIZES.filter(x => x.name !== name);
+  SIZES.push({ name, w, h }); SIZES.sort((a, b) => a.name.localeCompare(b.name));
+  saveSizes(); syncUI(); toast("Paper size saved");
+};
 onNum("wIn", w => { if (S.lock || !LAY) setWidth(w); else cropToPrintRatio(w / LAY.print_h_mm, { fit: "width", width_mm: w }); });
 onNum("hIn", setHeight);
 onNum("scaleIn", v => set({ fit: "actual", scale_pct: Math.max(1, v) }));
@@ -960,6 +1100,7 @@ function setImage(r) {
   if (r.error) { toast(r.error, true); return; }
   hideToast();
   IMG = r; $("cimg").removeAttribute("src");
+  if (GEO) delete GEO.image;  // the previous photo's placement: hide it until this one's preview arrives
   S.crop = null; S.offset_x_mm = 0; S.offset_y_mm = 0;
   if (S.fit === "width") S.fit = "fit";   // a custom size belongs to the previous photo
   undoStack.length = redoStack.length = 0;
@@ -971,20 +1112,254 @@ function setImage(r) {
   document.title = r.name + " — ProPrint";
   setMode("layout"); syncUI(); refresh();
 }
+/* ---------- printing: background task, then the CUPS job ---------- */
+const STEPS = [["check", "Check"], ["render", "Render"], ["send", "Send"], ["print", "Print"]];
+const STEP_OF = { wait: "check", check: "check", render: "render", write: "render", send: "send", cups: "print", done: "print", failed: "print" };
+const LOCAL_TEXT = { wait: "Waiting for the previous job to finish rendering", check: "Checking the settings with the Canon driver",
+                     render: "Colour-converting and rendering", write: "Writing the printer raster", send: "Sending to the print queue" };
+const TIMES = JSON.parse(localStorage.getItem("proprint-times") || "{}");   // page|quality|dpi → seconds, to estimate progress
+let TASK = null, taskTimer = null;
+const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
 async function run(dry) {
   if ($("printBtn").disabled) return;
   $("printBtn").disabled = $("testBtn").disabled = true;
-  const label = $("printBtn").textContent;
-  if (!dry) $("printBtn").textContent = "Printing…";
-  toast(dry ? "Rendering test raster…" : "Rendering and sending to the printer…", false, 600000);
   let r;
   try { r = await post("/api/print", { queue: S.queue, image: IMG.id, settings: serverSettings(), dry_run: dry }); }
   catch (e) { r = { error: "Lost connection to ProPrint" }; }
-  $("printBtn").textContent = label;
-  if (r.error) { toast(r.error, true, 10000); msgs([["e", r.error]]); }
-  else toast(dry ? `Test raster saved to ${r.raster.replace(/^.*\/(Desktop\/)/, "$1")} (${r.size_mb} MB) · driver accepted it`
-                 : `Sent to the printer · ${fmt(r.layout.print_w_mm, 0)} × ${fmt(r.layout.print_h_mm, 0)} mm · ${r.lp}`, false, 7000);
-  $("printBtn").disabled = $("testBtn").disabled = false;
+  if (r.error) { toast(r.error, true, 10000); $("printBtn").disabled = $("testBtn").disabled = false; return; }
+  hideToast();
+  follow({ id: r.task, dry_run: dry, stage: "check", frac: 0, elapsed: 0, name: IMG.name });
+}
+function follow(t) {
+  TASK = t; clearTimeout(taskTimer);
+  showTask(t); pollTask();
+}
+async function pollTask() {
+  if (!TASK) return;
+  const id = TASK.id;
+  let t;
+  try { const res = await fetch("/api/task/" + id); t = await res.json(); if (!res.ok) t = { ...TASK, stage: "failed", finished: true, error: t.error }; }
+  catch (e) { t = { ...TASK, status_error: "Lost connection to ProPrint: the job may still be printing." }; }
+  if (!TASK || TASK.id !== id) return;
+  TASK = t; showTask(t);
+  if (t.finished) { finishTask(t); return; }
+  taskTimer = setTimeout(pollTask, t.stage === "cups" ? 2000 : 400);
+}
+function finishTask(t) {
+  $("printBtn").disabled = $("testBtn").disabled = false; doPreviewButtons();
+  if (t.stage === "done" && !t.dry_run && t.job) {
+    const prev = TIMES[t.key] || {};
+    TIMES[t.key] = { local: t.t_local || prev.local, print: t.job.printing_s / Math.max(1, t.copies) };
+    localStorage.setItem("proprint-times", JSON.stringify(TIMES));
+  }
+  if (t.dry_run && t.stage === "done") toast(`Test raster saved to ${t.result.raster.replace(/^.*\/(Desktop\/)/, "$1")} (${t.result.size_mb} MB) · driver accepted it`, false, 7000);
+  document.title = (t.stage === "done" ? (t.dry_run ? "" : "✓ ") : "⚠︎ ") + (IMG ? IMG.name : "ProPrint") + " — ProPrint";
+  pollPrinter();
+}
+function doPreviewButtons() {
+  const r = LAST || {};
+  const rendering = TASK && !TASK.finished && TASK.stage !== "cups";   // one render at a time
+  const blocked = !IMG || (r.errors && r.errors.length) || (LAY && !LAY.visible) || rendering;
+  $("printBtn").disabled = $("testBtn").disabled = !!blocked;
+}
+function showTask(t) {
+  const box = $("job"); box.classList.remove("hide");
+  const j = t.job, pr = t.printer;
+  const step = STEP_OF[t.stage === "failed" && t.failed_at ? t.failed_at : t.stage] || "check";
+  let title, sub = t.name || "", frac = null, cls = "", alerts = [];
+  const est = TIMES[t.key] || {};
+  if (t.stage === "failed") {
+    cls = "err";
+    if (j) {
+      title = j.state === "canceled" ? (t.kind === "maint" ? t.name + " cancelled" : "Print cancelled") : (t.kind === "maint" ? t.name + " failed" : "Print failed");
+      if (j.why) alerts.push({ level: j.state === "canceled" ? "info" : "error", text: j.why });
+      if (j.message) alerts.push({ level: "error", text: j.message });
+      alerts.push(...j.alerts);
+      if (j.state === "canceled") cls = "";
+    } else {
+      title = t.dry_run ? "Test failed" : "Not printed";
+      alerts.push({ level: "error", text: t.error || "Unknown error" });
+    }
+    frac = 1;
+  } else if (t.stage === "done") {
+    cls = "ok"; frac = 1;
+    title = t.dry_run ? "Test raster saved, driver accepted it" : t.kind === "maint" ? MAINT_DONE[t.action] : "Printed";
+    if (j && t.kind === "maint") sub = t.action === "nozzle" ? "Does every line of the pattern show, without gaps?" : `Took ${mmss(j.printing_s)}. Print a nozzle check to see if it helped.`;
+    else if (j) sub += ` · ${j.sheets_done || t.copies} sheet${(j.sheets_done || t.copies) > 1 ? "s" : ""} · printing took ${mmss(j.printing_s)}`;
+    if (t.dry_run && t.result) sub = t.result.raster.replace(/^.*\/(Desktop\/)/, "$1");
+  } else if (t.stage !== "cups") {
+    title = LOCAL_TEXT[t.stage] || "Working…";
+    if (t.stage === "render") frac = 0.05 + 0.9 * t.frac;
+    else if (t.stage === "write") frac = t.frac;
+    if (t.dry_run) sub = "Test: nothing will be printed";
+  } else if (!j) {
+    title = "Sent to the print queue";
+    if (t.status_error) alerts.push({ level: "warning", text: t.status_error });
+  } else {
+    title = { pending: "Waiting in the print queue", held: "On hold in the print queue", processing: t.kind === "maint" ? MAINT_BUSY[t.action] : "Printing", stopped: "Print queue stopped" }[j.state] || j.state;
+    if (j.message && j.state !== "stopped") sub = j.message;
+    if (t.copies > 1) sub = `Sheet ${Math.min(t.copies, j.sheets_done + 1)} of ${t.copies}` + (sub ? " · " + sub : "");
+    if (j.state === "processing") {
+      if (j.media_progress > 0) frac = j.media_progress / 100;
+      else if (est.print) frac = Math.min(0.97, (j.sheets_done + Math.min(1, (j.printing_s - j.sheets_done * est.print) / est.print)) / Math.max(1, t.copies));
+      else if (t.copies > 1) frac = j.sheets_done / t.copies || null;
+    }
+    alerts.push(...j.alerts);
+    if (pr) for (const a of pr.alerts) if (!alerts.some(b => b.text === a.text)) alerts.push(a);
+    if (j.state === "stopped" || (pr && (pr.state === "stopped" || !pr.accepting))) {
+      cls = "err";
+      alerts.unshift({ level: "error", text: (pr && pr.message) || j.why || "The print queue stopped after an error. Fix the printer, then Resume." });
+    } else if (alerts.some(a => a.level === "error")) { cls = "attn"; title = "Printer needs attention"; }
+    if (t.status_error) alerts.push({ level: "warning", text: t.status_error });
+  }
+  box.className = cls;
+  $("jTitle").textContent = title;
+  $("jSub").textContent = sub;
+  // time: elapsed, plus remaining when there's an estimate
+  let tm = mmss(t.elapsed || 0);
+  if (t.stage === "cups" && j && j.state === "processing" && est.print && frac !== null) {
+    const left = est.print * Math.max(1, t.copies) - j.printing_s;
+    tm = left > 5 ? `about ${mmss(left)} left` : "finishing…";
+  }
+  $("jTime").textContent = t.finished ? "" : tm;
+  const bar = $("jBar");
+  bar.classList.toggle("ind", frac === null);
+  bar.firstChild.style.width = (frac === null ? 30 : Math.round(frac * 100)) + "%";
+  const steps = t.dry_run ? STEPS.slice(0, 2).concat([["print", "Save"]])
+              : t.kind === "maint" ? [["send", "Send"], ["print", t.action === "nozzle" ? "Print pattern" : "Clean"]] : STEPS;
+  const si = steps.findIndex(s => s[0] === (t.dry_run && step === "send" ? "print" : step));
+  $("jSteps").innerHTML = steps.map(([k, l], i) => {
+    const c = t.stage === "done" ? "done" : t.stage === "failed" && i === si ? "bad" : i < si ? "done" : i === si ? "now" : "";
+    return `<span class="${c}">${i < si || t.stage === "done" ? "✓ " : ""}${l}</span>`;
+  }).join("");
+  const al = $("jAlerts"); al.innerHTML = "";
+  for (const a of alerts) { const d = document.createElement("div"); d.className = a.level; d.textContent = a.text; al.append(d); }
+  const btns = $("jBtns"); btns.innerHTML = "";
+  const btn = (label, fn, primary) => { const b = document.createElement("button"); b.className = "btn" + (primary ? " primary" : ""); b.textContent = label; b.onclick = fn; btns.append(b); };
+  if (!t.finished && t.stage === "cups" && j) {
+    if (cls === "err" && pr && (pr.state === "stopped" || !pr.accepting)) btn("Resume", resumeQueue, true);
+    btn(t.kind === "maint" ? "Cancel" : "Cancel print", cancelTask);
+  }
+  const dismiss = () => { TASK = null; $("job").classList.add("hide"); document.title = (IMG ? IMG.name + " — " : "") + "ProPrint"; };
+  if (t.finished && t.kind === "maint" && t.stage === "done") {
+    // guided: check → clean → check again → (twice) → deep clean
+    if (t.action === "nozzle") {
+      btn("Looks good", () => { maintLog("ok"); dismiss(); toast("Nozzles are clear"); });
+      const next = maintAdvice().next;
+      btn(next === "deep" ? "Gaps → Deep clean" : next === "rest" ? "Still gaps…" : "Gaps → Clean", () => {
+        maintLog("gaps");
+        if (next === "rest") { dismiss(); openMaint(); } else startMaint(next);
+      }, true);
+    } else {
+      btn("Dismiss", dismiss);
+      btn("Print nozzle check", () => startMaint("nozzle"), true);
+    }
+  } else if (t.finished) btn("Dismiss", dismiss);
+  // the print buttons come back once the job has left ProPrint and is in the queue
+  if (!t.finished && t.stage === "cups") doPreviewButtons();
+}
+/* ---------- maintenance ---------- */
+const MAINT_BUSY = { nozzle: "Printing the nozzle check", clean: "Cleaning the print head", deep: "Deep-cleaning the print head" };
+const MAINT_DONE = { nozzle: "Nozzle check printed", clean: "Cleaning finished", deep: "Deep cleaning finished" };
+// log: [{a: "nozzle"|"clean"|"deep"|"ok"|"gaps", t: ms}] — newest last, kept short
+const MLOG = () => JSON.parse(localStorage.getItem("proprint-maint") || "[]");
+function maintLog(a) { const l = MLOG(); l.push({ a, t: Date.now() }); localStorage.setItem("proprint-maint", JSON.stringify(l.slice(-50))); }
+function maintAdvice() {
+  // cleanings since the pattern was last OK (or since a new day: a rest resets it)
+  const l = MLOG(); let clean = 0, deep = 0;
+  for (let i = l.length - 1; i >= 0 && l[i].a !== "ok" && Date.now() - l[i].t < 12 * 3600e3; i--) {
+    if (l[i].a === "clean") clean++; if (l[i].a === "deep") deep++;
+  }
+  if (deep >= 1) return { next: "rest", text: "A deep cleaning didn't clear the nozzles yet. Leave the printer switched off (not unplugged) for 24 hours, then deep-clean once more. If gaps remain after that, the print head may need service." };
+  if (clean >= 2) return { next: "deep", text: "Two cleanings didn't clear the nozzles: a deep cleaning is the next step." };
+  return { next: "clean", text: clean === 1 ? "One cleaning done: if the next check still shows gaps, clean once more." : "" };
+}
+async function startMaint(action) {
+  if (action === "deep" && !confirm("Deep cleaning uses noticeably more ink than a normal cleaning. Start it?")) return;
+  if (TASK && !TASK.finished && TASK.kind !== "maint" && TASK.stage !== "cups") { toast("Wait until the current print has been sent", true); return; }
+  if (action === "nozzle" && !confirm("Load one sheet of plain A4 or Letter paper in the rear tray, then press OK.")) return;
+  let r;
+  try { r = await post("/api/maintenance", { queue: S.queue, action }); } catch (e) { r = { error: "Lost connection to ProPrint" }; }
+  if (r.error) { toast(r.error, true, 8000); return; }
+  if (action !== "nozzle") maintLog(action); else maintLog("nozzle");
+  $("maint").classList.remove("on");
+  follow({ id: r.task, kind: "maint", action, stage: "cups", elapsed: 0, name: MAINT_DONE[action] });
+}
+function openMaint() {
+  const l = MLOG(), ago = t => { const d = (Date.now() - t) / 864e5; return d < 1 ? "today" : d < 2 ? "yesterday" : Math.round(d) + " days ago"; };
+  for (const a of ["nozzle", "clean", "deep"]) {
+    const last = [...l].reverse().find(x => x.a === a);
+    $("mLast-" + a).textContent = last ? "Last: " + ago(last.t) + " (" + new Date(last.t).toLocaleDateString() + ")" : "";
+  }
+  $("mAdvice").textContent = maintAdvice().text;
+  $("maint").classList.add("on");
+}
+function nozzleSvg(el, gaps) {
+  // a schematic nozzle pattern: staggered short lines per colour, plus a solid block
+  const cols = ["#2C2C2C", "#39D2E7", "#D945DD", "#DFD31D", "#89D7E2", "#E0A1E2"];
+  let s = "";
+  cols.forEach((c, r) => {
+    for (let i = 0; i < 14; i++) {
+      if (gaps && ((r === 1 && (i === 4 || i === 5 || i === 9)) || (r === 3 && i === 11))) continue;
+      const x = 4 + i * 4.2, y = 4 + r * 6.5 + (i % 2) * 2;
+      s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 3}" stroke="${c}" stroke-width="1.3"/>`;
+    }
+    s += `<rect x="66" y="${4 + r * 6.5}" width="22" height="5" fill="${c}"/>`;
+    if (gaps && r === 2) s += `<rect x="66" y="${5.5 + r * 6.5}" width="22" height="0.9" fill="#fff"/>`;
+  });
+  el.innerHTML = s;
+}
+nozzleSvg($("nzGood"), false); nozzleSvg($("nzBad"), true);
+$("maintBtn").onclick = openMaint;
+$("pMaint").onclick = e => { e.preventDefault(); openMaint(); };
+$("mClose").onclick = () => $("maint").classList.remove("on");
+$("maint").onclick = e => { if (e.target === $("maint")) $("maint").classList.remove("on"); };
+for (const b of document.querySelectorAll("#maint [data-act]")) b.onclick = () => startMaint(b.dataset.act);
+
+async function cancelTask() {
+  if (!TASK || !confirm("Cancel this print?")) return;
+  const r = await post(`/api/task/${TASK.id}/cancel`, {});
+  if (r.error) toast(r.error, true, 8000);
+  clearTimeout(taskTimer); pollTask();
+}
+async function resumeQueue() {
+  const r = await post(`/api/printer/${encodeURIComponent(S.queue)}/resume`, {});
+  if (r.error) toast("Could not resume the queue: " + r.error + " (System Settings → Printers & Scanners → Open Print Queue → Resume)", true, 12000);
+  clearTimeout(taskTimer); pollTask();
+}
+
+/* printer status line: state, alerts, ink levels */
+let printerTimer = null;
+async function pollPrinter() {
+  clearTimeout(printerTimer);
+  if (!S.queue) return;
+  let p;
+  try { p = await (await fetch("/api/printer/" + encodeURIComponent(S.queue))).json(); }
+  catch (e) { p = { error: "ProPrint is not running" }; }
+  const el = $("pstat"), q = INIT.queues.find(x => x.name === S.queue);
+  let cls = "ok", text = (q ? q.model.replace(/^Canon\s*/, "").replace(/\s*series$/i, "") : "Printer") + " ";
+  if (p.error) { cls = "warn"; text = "Printer status unknown: " + p.error; }
+  else {
+    const top = p.alerts[0];
+    if (p.state === "stopped" || !p.accepting) { cls = "err"; text += "queue stopped" + (p.message ? ": " + p.message : ""); }
+    else if (top && top.level !== "info") { cls = top.level === "error" ? "err" : "warn"; text += "· " + top.text; }
+    else text += p.state === "processing" ? "· printing" + (p.queued > 1 ? ` (${p.queued} jobs)` : "") : "· ready";
+    if (p.alerts.length > 1) text += ` (+${p.alerts.length - 1})`;
+  }
+  el.className = cls; $("pText").textContent = text;
+  $("pText").title = p.alerts ? p.alerts.map(a => a.text).join("\n") || (p.message || "") : "";
+  const inks = $("inks"); inks.innerHTML = "";
+  for (const k of p.inks || []) {
+    const i = document.createElement("i"), b = document.createElement("b");
+    const known = k.level >= 0;
+    b.style.height = (known ? k.level : 0) + "%"; b.style.background = k.color;
+    i.title = `${k.name}: ${known ? k.level + "%" : "unknown"}` + (known && k.level <= k.low ? " — low" : "");
+    if (known && k.level <= k.low) i.classList.add("low");
+    i.append(b); inks.append(i);
+  }
+  $("inks").title = (p.inks || []).map(k => `${k.name}: ${k.level >= 0 ? k.level + "%" : "?"}`).join("\n") + "\n(as reported by the printer: in steps, not exact)";
+  printerTimer = setTimeout(pollPrinter, TASK && !TASK.finished ? 5000 : 20000);
 }
 $("printBtn").onclick = () => run(false);
 $("testBtn").onclick = () => run(true);
@@ -1012,7 +1387,7 @@ document.addEventListener("keydown", e => {
   if (cmd && e.key.toLowerCase() === "o") { e.preventDefault(); $("file").click(); return; }
   if (cmd && e.key.toLowerCase() === "p") { e.preventDefault(); run(false); return; }
   if (cmd && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); undo(e.shiftKey); return; }
-  if (e.key === "Escape") { $("help").classList.remove("on"); if (mode === "crop") setMode("layout"); else if (typing) document.activeElement.blur(); return; }
+  if (e.key === "Escape") { $("help").classList.remove("on"); $("maint").classList.remove("on"); if (mode === "crop") setMode("layout"); else if (typing) document.activeElement.blur(); return; }
   if (typing || cmd) return;
   if (e.key === "?") { $("help").classList.toggle("on"); return; }
   if (mode === "crop") { if (e.key === "Enter") applyCrop(); return; }
@@ -1046,6 +1421,8 @@ document.addEventListener("keydown", e => {
   if (!INIT.queues.some(q => q.name === S.queue)) S.queue = INIT.queues[0].name;
   S.dpi = S.dpi || INIT.defaults.dpi;
   normalise(); syncUI(); refresh();
+  pollPrinter();
+  try { const a = await (await fetch("/api/tasks/active")).json(); if (a.id) follow(a); } catch (e) {}
   const qp = new URLSearchParams(location.search).get("path");
   if (qp) { await openPath(qp); if (location.hash === "#crop") setTimeout(() => setMode("crop"), 300); }
 })();
