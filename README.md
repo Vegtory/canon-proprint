@@ -21,6 +21,8 @@ builds `dist/ProPrint.app` and `dist/ProPrint-1.0.0.dmg`. Open the DMG and drag 
 - The server log is `~/Library/Logs/ProPrint.log`.
 - The build is signed ad-hoc. On another Mac, macOS blocks the first start: allow it under System Settings → Privacy & Security → *Open Anyway*. To avoid that, build with `SIGN_ID="Developer ID Application: …"` and notarize the DMG (needs a paid Apple Developer account; not tested yet).
 
+Every push to `main` also builds the app on GitHub (Apple silicon) and publishes it under [Releases](https://github.com/Vegtory/canon-proprint/releases), with the commits since the previous release as release notes. The version is `SERIES` in `.github/workflows/release.yml` plus the run number. Put `[skip ci]` in a commit message to push without a release.
+
 ## Usage
 
 The window is the paper. The panel on the right has three sections, top to bottom, and the Print button stays at the bottom.

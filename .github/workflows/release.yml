@@ -1,0 +1,46 @@
+# Every push to main builds ProPrint.app and publishes it as a GitHub release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+env:
+  SERIES: "1.0"   # releases are numbered SERIES.<run number>; raise this for a bigger step
+
+jobs:
+  release:
+    runs-on: macos-15   # Apple silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the release notes need the history and the tags
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Build
+        run: |
+          VERSION="$SERIES.$GITHUB_RUN_NUMBER"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          PYTHON=python packaging/build.sh "$VERSION"
+
+      - name: Check that the packaged server starts
+        run: packaging/smoke_test.sh dist/ProPrint.app
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          packaging/release_notes.sh "$VERSION" "$GITHUB_REPOSITORY" > notes.md
+          cat notes.md
+          gh release create "v$VERSION" "dist/ProPrint-$VERSION.dmg" \
+            --target "$GITHUB_SHA" --title "ProPrint $VERSION" --notes-file notes.md
