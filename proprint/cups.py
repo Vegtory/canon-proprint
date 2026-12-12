@@ -293,7 +293,8 @@ def _ipp(uri, test, **variables):
     test_res = plistlib.loads(out[:end + 8])["Tests"][0]
     attrs = {}
     for group in test_res.get("ResponseAttributes", []):
-        attrs.update(group)
+        # ipptool writes valueless attributes (time-at-completed of a running job) as the string "<<no-value>>"
+        attrs.update((k, v) for k, v in group.items() if v not in ("<<no-value>>", "<<unknown>>"))
     if test_res.get("StatusCode", "successful-ok") != "successful-ok" and len(attrs) <= 3:
         raise RuntimeError(attrs.get("status-message") or test_res.get("StatusCode"))
     return attrs
