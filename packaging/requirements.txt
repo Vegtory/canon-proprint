@@ -1,0 +1,7 @@
+# Pinned so the packaged app renders exactly like the tested source version.
+flask==3.1.3
+werkzeug==3.1.9
+numpy==2.4.6
+pillow==13.0.0
+tifffile==2026.3.3
+pyinstaller>=6.16

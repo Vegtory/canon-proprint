@@ -8,6 +8,19 @@ A replacement for Canon Print Studio Pro. Start it with:
 
 It opens in your browser at http://127.0.0.1:8765 and is only reachable from this Mac. `./proprint.sh photo.tif` opens with that image already loaded.
 
+## As a Mac app
+
+```
+packaging/build.sh 1.0.0
+```
+
+builds `dist/ProPrint.app` and `dist/ProPrint-1.0.0.dmg`. Open the DMG and drag ProPrint to Applications. The app contains Python and every library it needs; the only other requirement is the Canon PRO-10S driver. It runs on macOS 14 or later, on the processor type it was built on (Apple silicon or Intel).
+
+- It has its own window, opens photos dropped on its Dock icon or through Finder's *Open With*, and warns if you quit before a print has reached the macOS queue.
+- It uses port 18765, so it can run next to `./proprint.sh`. Presets and settings saved in the browser version are separate from the app's.
+- The server log is `~/Library/Logs/ProPrint.log`.
+- The build is signed ad-hoc. On another Mac, macOS blocks the first start: allow it under System Settings → Privacy & Security → *Open Anyway*. To avoid that, build with `SIGN_ID="Developer ID Application: …"` and notarize the DMG (needs a paid Apple Developer account; not tested yet).
+
 ## Usage
 
 The window is the paper. The panel on the right has three sections, top to bottom, and the Print button stays at the bottom.
@@ -61,5 +74,6 @@ Choose **"No colour management (print profiling target)"** to send a target's RG
 - `proprint/canon.py`: PRO-10S media / quality / profile tables
 - `proprint/job.py`: turns UI settings into a job
 - `proprint/app.py`, `templates/index.html`: the UI
+- `packaging/`: the Mac app: native window (`main.swift`), server entry point (`backend.py`), build script
 
-Requirements: macOS with the Canon IJ PRO-10S driver installed, Homebrew `little-cms2` (or Pillow's bundled copy), Python 3. On first start `proprint.sh` creates `.venv` with Pillow, NumPy, tifffile and Flask.
+Requirements (for `./proprint.sh`): macOS with the Canon IJ PRO-10S driver installed, Homebrew `little-cms2` (or Pillow's bundled copy), Python 3. On first start `proprint.sh` creates `.venv` with Pillow, NumPy, tifffile and Flask.

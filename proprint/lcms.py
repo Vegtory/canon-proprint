@@ -3,12 +3,15 @@ import ctypes
 import ctypes.util
 import glob
 import os
+import sys
 
 import numpy as np
 
 
 def _load():
-    cands = ["/opt/homebrew/lib/liblcms2.2.dylib", "/usr/local/lib/liblcms2.2.dylib"]
+    # The packaged app always uses the copy it ships with, whatever this Mac has installed.
+    cands = [] if getattr(sys, "frozen", False) else ["/opt/homebrew/lib/liblcms2.2.dylib",
+                                                      "/usr/local/lib/liblcms2.2.dylib"]
     try:  # Pillow ships its own copy
         import PIL
         cands += glob.glob(os.path.join(os.path.dirname(PIL.__file__), ".dylibs", "liblcms2*.dylib"))
